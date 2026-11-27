@@ -1,6 +1,6 @@
-# Test traceability matrix (T01–T26)
+# Test traceability matrix (T01–T26) and suite totals
 
-Generated 2026-11-27 from vitest JSON reports. ✅ = passed. **local** = Postgres 16 container; **Neon (isolated branch)** = schema-only branch `audit-ordem-005`, separate from the public database. T22 (online) is verified by `scripts/smoke.mjs` against the public URL, not by vitest. Passing tests are evidence, not a guarantee of security.
+Generated 2026-11-27 from vitest JSON reports of commit `93b00f2`. ✅ = passed. **local** = Postgres 16 container; **Neon isolated** = schema-only branch `audit-ordem-005` (separate from the public database), **one uninterrupted full run**. T22 (online) is verified by `scripts/smoke.mjs` against the public URL, not by vitest. Passing tests are evidence, not a guarantee of security.
 
 | ID | Property | local | Neon isolated | Test |
 |---|---|---|---|---|
@@ -31,4 +31,14 @@ Generated 2026-11-27 from vitest JSON reports. ✅ = passed. **local** = Postgre
 | T25 | Evento adulterado detectado | ✅ | ✅ | T25 tampering with an event breaks the hash chain |
 | T26 | Reset reproduzível | ✅ | ✅ | T26 reset reproducibility: two fresh sessions yield identical decision |
 
-Totals: local 44/44; Neon isolated 44/44 (41 in the first full run + 3 re-run after fixing test design for network latency).
+## Suites
+
+| File | local | Neon isolated |
+|---|---|---|
+| `audit.test.ts` | 14/14 | 14/14 |
+| `flow.test.ts` | 17/17 | 17/17 |
+| `genesis.test.ts` | 19/19 | 19/19 |
+| `platform.test.ts` | 12/12 | 12/12 |
+| `review.test.ts` | 11/11 | 11/11 |
+
+Suites beyond T01–T26: `audit.test.ts` (concurrency, hostile input, F6 chain integrity, LLM caps, session expiry), `flow.test.ts` (multi-agent flow: 10 scripted-LLM tests + 7 real-LLM scenarios), `review.test.ts` (human authorization: single use, digest binding, revalidation, races). Real-LLM tests run only when `OPENAI_API_KEY` is set.
