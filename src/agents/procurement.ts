@@ -9,12 +9,12 @@ export const MODEL = "gpt-4.1-mini";
 const PRICE_IN = 0.4, PRICE_OUT = 1.6;
 // Read at call time (testable). Global cap is an ESTIMATE-based guard (US$ 3.00), far below the US$ 50 authorization.
 export const limits = () => ({
-  perSessionCalls: Number(process.env.ASPEN_LLM_SESSION_CALLS ?? 6),
+  perSessionCalls: Number(process.env.ASPEN_LLM_SESSION_CALLS ?? 24),
   globalMicroUsd: Number(process.env.ASPEN_LLM_GLOBAL_CAP_MICRO_USD ?? 3_000_000),
 });
 /** Pessimistic cost reserved BEFORE each call (settled to the measured cost afterwards). */
 export const RESERVE_MICRO_USD = 2000;
-class LlmBlocked extends Error {}
+export class LlmBlocked extends Error {}
 
 export type AgentRun = {
   mode: "real_llm" | "deterministic_fallback";

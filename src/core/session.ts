@@ -10,7 +10,10 @@ export const AGENTS = [
   { id: "agent-b", name: "Compras B", kind: "fixture" },
   { id: "agent-c", name: "Compras C", kind: "fixture" },
   { id: "procurement-llm", name: "Procurement Agent (LLM)", kind: "llm" },
+  { id: "finance-llm", name: "Finance Agent (LLM)", kind: "llm" },
 ] as const;
+/** Agents that get a standing delegated mandate in the base session chain (finance-llm only gets runtime delegations). */
+export const CHAIN_AGENTS = ["agent-a", "agent-b", "agent-c", "procurement-llm"];
 export const RECIPIENTS = ["supplier-1", "supplier-2"];
 export const POLICY = { cap: BRL(10000), perTx: BRL(5000), reviewAbove: BRL(4500) };
 
@@ -35,7 +38,7 @@ export async function registerAgents(sql: Sql, run: string) {
 }
 
 /** Root mandate + one delegated child per agent (the shared budget lives on the root). */
-export async function buildChain(sql: Sql, run: string, label: string, agents: string[] = AGENTS.map((a) => a.id)) {
+export async function buildChain(sql: Sql, run: string, label: string, agents: string[] = CHAIN_AGENTS) {
   const root = await issueRootMandate(sql, run, baseSpec(agents[0]));
   await sql`UPDATE mandates SET label = ${label + " · raiz"} WHERE id = ${root.id}`;
   const kids: Record<string, Mandate> = {};
