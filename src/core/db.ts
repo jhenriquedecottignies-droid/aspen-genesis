@@ -1,7 +1,10 @@
-import postgres from "postgres";
+import postgresDefault from "postgres";
+import type postgresType from "postgres";
+// Interop: under the Next server bundle the default import can be the module namespace instead of the function.
+const postgres = ((postgresDefault as unknown as { default?: typeof postgresType }).default ?? postgresDefault) as typeof postgresType;
 
-export type Sql = postgres.Sql;
-export type Tx = postgres.TransactionSql;
+export type Sql = postgresType.Sql;
+export type Tx = postgresType.TransactionSql;
 let _sql: Sql | null = null;
 
 export function getSql(): Sql {
