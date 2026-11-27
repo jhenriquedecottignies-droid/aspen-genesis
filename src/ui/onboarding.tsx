@@ -8,11 +8,25 @@ const STEPS = [
   { title: "What is ASPEN?", body: "ASPEN is trust infrastructure for autonomous AI agents: every action an agent takes has an identity, an authorization and an accountable history." },
   { title: "The problem", body: "Agents that can spend money or call tools are usually protected by per-request limits. Three agents can each stay under the limit and still, together, spend far more than the owner ever authorized — and delegation can quietly widen what an agent is allowed to do." },
   { title: "PASSPORT + SENTINEL", body: "PASSPORT issues signed mandates and only lets authority shrink as it is delegated. SENTINEL sits at the Digital Trust Border: it checks every request — identity, signature, scope, limits and one shared, atomic budget for the whole delegation chain — and answers ALLOW, DENY or REVIEW before anything executes. Payments here are simulated." },
-  { title: "See it in one click", body: "Three agents each try to pay R$ 4,000 against one R$ 10,000 authority. Two succeed; the third is blocked because the shared budget is gone. No LLM and no cost involved." },
+  { title: "See it in one click", body: "Three agents race, at the same time, to pay R$ 4,000 each against one R$ 10,000 authority. Two succeed; the third is blocked because the shared budget is gone. No LLM and no cost involved." },
 ];
 export function Onboarding({ onClose }: { onClose: () => void }) {
   const [i, setI] = useState(0); const { runScenario, busy } = useSession(); const router = useRouter(); const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { ref.current?.focus(); const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
+  // Focus trap: focus moves into the dialog, Tab/Shift+Tab cycle inside it, Escape closes, focus returns to the opener. The page behind is inert.
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null; ref.current?.focus();
+    const k = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { onClose(); return; }
+      if (e.key !== "Tab" || !ref.current) return;
+      const f = Array.from(ref.current.querySelectorAll<HTMLElement>("button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex='-1'])"));
+      if (f.length === 0) { e.preventDefault(); return; }
+      const first = f[0], last = f[f.length - 1], a = document.activeElement;
+      if (e.shiftKey && (a === first || a === ref.current)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+    };
+    window.addEventListener("keydown", k);
+    return () => { window.removeEventListener("keydown", k); opener?.focus?.(); };
+  }, [onClose]);
   const s = STEPS[i]; const last = i === STEPS.length - 1;
   const go = async () => { await runScenario(5); onClose(); router.push("/"); };
   return (

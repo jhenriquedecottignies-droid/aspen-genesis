@@ -3,8 +3,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { SessionProvider, useSession } from "./session";
-import { Button, ErrorNotice, Icon } from "./kit";
+import { Button, ErrorNotice } from "./kit";
 import { Onboarding } from "./onboarding";
+import { BRAND, BrandMark } from "./brand";
 
 const NAV = [
   { href: "/", n: "01", label: "Command Center" }, { href: "/passport", n: "02", label: "PASSPORT" }, { href: "/sentinel", n: "03", label: "SENTINEL" },
@@ -17,11 +18,12 @@ function Shell({ children }: { children: ReactNode }) {
   useEffect(() => { if (!localStorage.getItem("aspen_onboarded")) setGuide(true); }, []);
   const close = () => { localStorage.setItem("aspen_onboarded", "1"); setGuide(false); };
   return (
-    <div className="min-h-screen md:flex">
+    <>
+    <div id="app-root" inert={guide} className="min-h-screen md:flex">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-accent focus:px-3 focus:py-1.5 focus:text-canvas">Skip to content</a>
       <aside className="border-b border-line bg-surface-1 md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-b-0 md:border-r">
-        <div className="flex items-center gap-2 px-4 py-3 md:py-5"><span aria-hidden className="grid h-7 w-7 place-items-center rounded-md border border-accent/50 bg-accent-soft text-accent"><Icon.shield /></span>
-          <div><div className="text-sm font-semibold tracking-wide">ASPEN</div><div className="text-[10px] uppercase tracking-[0.12em] text-fg-subtle">Genesis · Trust Infrastructure</div></div></div>
+        <div className="flex items-center gap-2 px-4 py-3 md:py-5"><BrandMark />
+          <div><div className="text-sm font-semibold tracking-wide">{BRAND.name}</div><div className="text-[10px] uppercase tracking-[0.12em] text-fg-subtle">{BRAND.edition} · Trust Infrastructure</div></div></div>
         <nav aria-label="Primary" className="flex gap-1 overflow-x-auto px-2 pb-2 md:block md:space-y-0.5 md:overflow-visible md:pb-0">
           {NAV.map((i) => { const on = i.href === "/" ? path === "/" : path.startsWith(i.href);
             return <Link key={i.href} href={i.href} aria-current={on ? "page" : undefined} className={`flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 text-sm transition ${on ? "bg-surface-3 text-fg" : "text-fg-muted hover:bg-surface-2 hover:text-fg"}`}><span className="font-mono text-[10px] text-fg-subtle">{i.n}</span>{i.label}</Link>; })}
@@ -38,8 +40,9 @@ function Shell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
-      {guide && <Onboarding onClose={close} />}
     </div>
+      {guide && <Onboarding onClose={close} />}
+    </>
   );
 }
 export const AppShell = ({ children }: { children: ReactNode }) => <SessionProvider><Shell>{children}</Shell></SessionProvider>;

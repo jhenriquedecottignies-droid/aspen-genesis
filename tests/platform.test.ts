@@ -31,7 +31,10 @@ describe("Stage C: demonstration runner", () => {
     const seq = async () => {
       const run = await createSession(sql, null);
       const out: string[] = [];
-      for (let n = 1; n <= SCENARIOS.length; n++) for (const s of await runScenario(sql, run, n)) out.push(`${n}:${s.decision}:${s.reason_code}`);
+      for (let n = 1; n <= SCENARIOS.length; n++) {
+        const part = (await runScenario(sql, run, n)).map((s) => `${n}:${s.decision}:${s.reason_code}`);
+        out.push(...(n === 5 ? part.sort() : part));   // scenario 5 is genuinely concurrent: compare outcomes, not which agent wins
+      }
       return out;
     };
     expect(await seq()).toEqual(await seq());

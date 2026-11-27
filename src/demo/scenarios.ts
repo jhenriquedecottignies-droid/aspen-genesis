@@ -68,9 +68,15 @@ export async function runScenario(sql: Sql, run: string, n: number): Promise<Ste
       break;
     }
     case 5: {
-      steps.push(step("agent-a pays R$ 4,000", await call("agent-a", body(A, 4000)), "ALLOW:OK"));
-      steps.push(step("agent-b pays R$ 4,000", await call("agent-b", body(B, 4000)), "ALLOW:OK"));
-      steps.push(step("agent-c pays R$ 4,000 (R$ 2,000 left on the root)", await call("agent-c", body(C, 4000)), "BUDGET_EXCEEDED"));
+      // Blast Radius Control: three operations race for ONE shared authority. Which two win is up to the database lock order,
+      // so the check is on the outcome (2 ALLOW + 1 BUDGET_EXCEEDED, R$ 8,000 executed), not on which agent wins.
+      const rs = await Promise.all([call("agent-a", body(A, 4000)), call("agent-b", body(B, 4000)), call("agent-c", body(C, 4000))]);
+      const names = ["agent-a", "agent-b", "agent-c"];
+      rs.forEach((r, i) => steps.push({ label: `${names[i]} requests R$ 4,000 (concurrent)`, decision: r.decision, reason_code: r.reason_code,
+        expected: "ALLOW:OK or BUDGET_EXCEEDED", ok: (r.decision === "ALLOW" && r.reason_code === "OK") || r.reason_code === "BUDGET_EXCEEDED" }));
+      const allowed = rs.filter((r) => r.decision === "ALLOW").length, blocked = rs.filter((r) => r.reason_code === "BUDGET_EXCEEDED").length;
+      steps.push({ label: "outcome: exactly 2 allowed and 1 blocked; R$ 8,000 executed, R$ 2,000 left on the root", decision: allowed === 2 && blocked === 1 ? "ALLOW" : "DENY",
+        reason_code: allowed === 2 && blocked === 1 ? "OK" : "UNEXPECTED", expected: "2 ALLOW + 1 BUDGET_EXCEEDED", ok: allowed === 2 && blocked === 1 });
       break;
     }
     case 6: {
