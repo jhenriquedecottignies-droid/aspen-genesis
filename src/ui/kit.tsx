@@ -28,6 +28,12 @@ export const REASON: Record<string, { label: string; rule: string }> = {
   DELEGATION_INVALID: { label: "Delegation request invalid", rule: "Delegation schema" },
   ROOT_ISSUED: { label: "Root mandate issued by PASSPORT", rule: "Issuance" },
   ROOT_REVOKED: { label: "Root mandate revoked by the human authority", rule: "Revocation" },
+  HUMAN_APPROVED: { label: "Approved by a human and re-validated: executed (simulated)", rule: "Human authorization" },
+  HUMAN_REJECTED: { label: "Rejected by a human: not executed", rule: "Human authorization" },
+  REVIEW_EXPIRED: { label: "Review window expired: not executed", rule: "Review expiry" },
+  PARAMS_TAMPERED: { label: "Stored parameters no longer match what was reviewed", rule: "Parameter binding" },
+  NOT_PENDING: { label: "Already decided or not a review request", rule: "Single use" },
+  DIGEST_MISMATCH: { label: "Approval does not match these exact parameters", rule: "Parameter binding" },
   GATEWAY_ERROR: { label: "Internal failure: denied by default (fail-closed)", rule: "Fail-closed" },
 };
 

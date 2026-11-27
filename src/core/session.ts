@@ -61,6 +61,7 @@ export async function createSession(sql: Sql, ipHash: string | null) {
 
 export async function deleteRun(sql: Sql, run: string) {
   await sql`DELETE FROM executions WHERE run_id = ${run}`;
+  await sql`DELETE FROM reviews WHERE run_id = ${run}`;
   await sql`DELETE FROM actions WHERE run_id = ${run}`;
   await sql`DELETE FROM events WHERE run_id = ${run}`;
   await sql`DELETE FROM llm_usage WHERE run_id = ${run}`;
@@ -75,8 +76,13 @@ export async function getState(sql: Sql, run: string) {
   const agents = await sql`SELECT id, display_name, kind FROM agents WHERE run_id = ${run} ORDER BY id`;
   const mandates = await sql`SELECT id, parent_id, agent_id, label, cap_cents, per_tx_cents, review_above_cents, consumed_cents,
       revoked, expires_at, tools, recipients, jws FROM mandates WHERE run_id = ${run} ORDER BY created_at, id`;
-  const pending = await sql`SELECT id, agent_id, amount_cents, params->>'recipient_id' AS recipient_id, params_digest, mandate_id, created_at
-      FROM actions WHERE run_id = ${run} AND status = 'PENDING_REVIEW' ORDER BY created_at DESC LIMIT 50`;
+  const pending = await sql`SELECT a.id, a.agent_id, a.amount_cents, a.params->>'recipient_id' AS recipient_id, a.params->>'reference' AS reference,
+      a.tool, a.params_digest, a.mandate_id, a.created_at, a.review_expires_at,
+      (SELECT MIN(m.cap_cents - m.consumed_cents) FROM mandates m WHERE m.id IN (
+         WITH RECURSIVE c AS (SELECT id, parent_id FROM mandates WHERE id = a.mandate_id UNION ALL SELECT x.id, x.parent_id FROM mandates x JOIN c ON x.id = c.parent_id) SELECT id FROM c)) AS authority_available_cents
+    FROM actions a WHERE a.run_id = ${run} AND a.status = 'PENDING_REVIEW' ORDER BY a.created_at DESC LIMIT 50`;
+  const history = await sql`SELECT r.action_id, r.outcome, r.reason_code, r.decided_at, a.agent_id, a.amount_cents, a.params->>'recipient_id' AS recipient_id
+    FROM reviews r JOIN actions a ON a.id = r.action_id WHERE r.run_id = ${run} ORDER BY r.decided_at DESC LIMIT 20`;
   const events = await sql`SELECT id, ts, kind, agent_id, decision, reason_code, summary, source, amount_cents, mandate_id
       FROM events WHERE run_id = ${run} ORDER BY id DESC LIMIT 80`;
   const [ex] = await sql`SELECT COALESCE(SUM(amount_cents),0) AS total, COUNT(*)::int AS n FROM executions WHERE run_id = ${run}`;
@@ -85,7 +91,8 @@ export async function getState(sql: Sql, run: string) {
   return {
     run: r.id, created_at: r.created_at,
     agents,
-    pending_reviews: pending.map((p) => ({ ...p, amount_cents: num(p.amount_cents) })),
+    pending_reviews: pending.map((p) => ({ ...p, amount_cents: num(p.amount_cents), authority_available_cents: num(p.authority_available_cents) })),
+    review_history: history.map((h) => ({ ...h, amount_cents: num(h.amount_cents) })),
     mandates: mandates.map(({ jws, ...m }) => ({ ...m, fingerprint: sha256(jws).slice(0, 12), alg: "EdDSA (Ed25519)", cap_cents: num(m.cap_cents), per_tx_cents: num(m.per_tx_cents),
       review_above_cents: num(m.review_above_cents), consumed_cents: num(m.consumed_cents) })),
     events: events.map((e) => ({ ...e, id: num(e.id), amount_cents: e.amount_cents == null ? null : num(e.amount_cents) })),

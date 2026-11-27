@@ -5,8 +5,10 @@ export type Mandate = { id: string; parent_id: string | null; agent_id: string; 
   consumed_cents: number; revoked: boolean; expires_at: string; tools: string[]; recipients: string[]; fingerprint: string; alg: string };
 export type Ev = { id: number; ts: string; kind: string; agent_id: string | null; decision: string | null; reason_code: string | null; summary: string | null;
   source: string; amount_cents: number | null; mandate_id: string | null };
-export type Pending = { id: string; agent_id: string; amount_cents: number; recipient_id: string; params_digest: string; mandate_id: string; created_at: string };
-export type State = { run: string; created_at: string; agents: { id: string; display_name: string; kind: string }[]; mandates: Mandate[]; events: Ev[]; pending_reviews: Pending[];
+export type Pending = { id: string; agent_id: string; amount_cents: number; recipient_id: string; reference: string | null; tool: string | null; params_digest: string; mandate_id: string; created_at: string; review_expires_at: string | null; authority_available_cents: number };
+export type ReviewHist = { action_id: string; outcome: string; reason_code: string; decided_at: string; agent_id: string; amount_cents: number; recipient_id: string };
+export type ReviewResp = { outcome: string; reason_code: string; executed?: boolean; http?: number };
+export type State = { run: string; created_at: string; agents: { id: string; display_name: string; kind: string }[]; mandates: Mandate[]; events: Ev[]; pending_reviews: Pending[]; review_history: ReviewHist[];
   executed: { total_cents: number; count: number }; llm: { calls: number; est_cost_usd: number }; trail_intact: boolean; llm_configured: boolean };
 export type Step = { label: string; decision: string; reason_code: string; expected: string; ok: boolean; note?: string };
 export type FlowResult = { mission: string; label: string; modes: { procurement: string; finance: string }; fault_injection?: string;
@@ -23,6 +25,7 @@ type Ctx = {
   run: string | null; state: State | null; error: string | null; loading: boolean; busy: string | null;
   lastScenario: { n: number; steps: Step[] } | null; lastFlow: FlowResponse | null; lastAgent: unknown | null;
   newSession: () => Promise<void>; refresh: () => Promise<void>; clearError: () => void;
+  decideReview: (id: string, digest: string, decision: "approve" | "reject") => Promise<ReviewResp | null>;
   runScenario: (n: number) => Promise<Step[] | null>; runFlow: (n: number) => Promise<FlowResponse | null>; runMission: (mission: string) => Promise<FlowResponse | null>;
 };
 const SessionCtx = createContext<Ctx | null>(null);
@@ -70,9 +73,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } catch { setError("Network error. Please try again."); return null; } finally { setBusy(null); void refresh(); }
   }, [run, refresh]);
 
+  const decideReview = useCallback(async (id: string, digest: string, decision: "approve" | "reject") => {
+    if (!run) return null; setBusy("r" + id); setError(null);
+    try {
+      const r = await fetch(`/api/v1/sessions/${run}/reviews/${id}`, { method: "POST", body: JSON.stringify({ decision, params_digest: digest }) });
+      const j = await r.json().catch(() => null);
+      if (!r.ok && !j?.reason_code) { setError(msg(r.status)); return null; }
+      return j as ReviewResp;
+    } catch { setError("Network error. Please try again."); return null; } finally { setBusy(null); void refresh(); }
+  }, [run, refresh]);
   const runScenario = useCallback(async (n: number) => { const j = await call<{ steps: Step[] }>("s" + n, `scenarios/${n}`); if (j) setLastScenario({ n, steps: j.steps }); return j?.steps ?? null; }, [call]);
   const runFlow = useCallback(async (n: number) => { const j = await call<FlowResponse>("f" + n, `flows/${n}`); if (j) setLastFlow(j); return j; }, [call]);
   const runMission = useCallback(async (mission: string) => { const j = await call<FlowResponse>("mission", "mission", { mission }); if (j) setLastFlow(j); return j; }, [call]);
 
-  return <SessionCtx.Provider value={{ run, state, error, loading, busy, lastScenario, lastFlow, lastAgent: null, newSession, refresh, clearError: () => setError(null), runScenario, runFlow, runMission }}>{children}</SessionCtx.Provider>;
+  return <SessionCtx.Provider value={{ run, state, error, loading, busy, lastScenario, lastFlow, lastAgent: null, newSession, refresh, clearError: () => setError(null), decideReview, runScenario, runFlow, runMission }}>{children}</SessionCtx.Provider>;
 }

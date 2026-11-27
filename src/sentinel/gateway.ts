@@ -6,6 +6,7 @@ import { verifyMandateJws, PassportError } from "../passport/mandates";
 import { executePayment } from "../executor/executor";
 import { decide, POLICY_VERSION, type Decision } from "./decide";
 import { logEvent } from "../core/events";
+import { lockChain, verifyChainRows } from "./chain";
 
 export const ActionRequest = z.object({
   mandate_id: z.string().uuid(),
@@ -87,17 +88,12 @@ async function core(sql: Sql, run: string, credential: string, raw: unknown, dep
 
     return await sql.begin(async (tx) => {
       // Whole delegation chain, locked in a fixed order (no deadlocks), then checked + debited atomically.
-      const rows = await tx`WITH RECURSIVE c AS (
-          SELECT id, parent_id FROM mandates WHERE id = ${req.mandate_id}
-          UNION ALL SELECT m.id, m.parent_id FROM mandates m JOIN c ON m.id = c.parent_id)
-        SELECT id, parent_id, agent_id, jws, cap_cents, consumed_cents, revoked, expires_at FROM mandates
-        WHERE id IN (SELECT id FROM c) ORDER BY id FOR UPDATE`;
-      const ids = rows.map((r) => r.id as string);
+      const rows = await lockChain(tx, req.mandate_id);
       const id = randomUUID();
       const ins = await tx`INSERT INTO actions (id, run_id, mandate_id, agent_id, idempotency_key, params_digest, params,
-            amount_cents, policy_version, source)
+            amount_cents, policy_version, source, tool, operation)
           VALUES (${id}, ${run}, ${req.mandate_id}, ${agentId}, ${req.idempotency_key}, ${pdigest},
-            ${tx.json(req.params)}, ${req.params.amount_cents}, ${POLICY_VERSION}, ${meta.source ?? "external"})
+            ${tx.json(req.params)}, ${req.params.amount_cents}, ${POLICY_VERSION}, ${meta.source ?? "external"}, ${req.tool}, ${req.operation})
           ON CONFLICT (run_id, agent_id, idempotency_key) DO NOTHING RETURNING id`;
       if (ins.length === 0) {
         const [prev] = await tx`SELECT * FROM actions WHERE run_id = ${run} AND agent_id = ${agentId}
@@ -109,19 +105,9 @@ async function core(sql: Sql, run: string, credential: string, raw: unknown, dep
 
       deps.beforeDecide?.();
 
-      if (rows.some((r) => r.revoked)) return finish(tx, id, "DENY", "MANDATE_REVOKED");
-      // Chain integrity (F6): EVERY mandate in the chain must carry a valid PASSPORT signature whose signed claims agree with the
-      // DB row (identity, parent link, cap). The budget uses the SIGNED cap, so editing a cap column cannot grant budget.
-      const signedCap = new Map<string, number>();
-      for (const r of rows) {
-        let c;
-        try { c = await verifyMandateJws(r.jws); } catch (e) { return finish(tx, id, "DENY", e instanceof PassportError && e.code === "MANDATE_EXPIRED" ? "MANDATE_EXPIRED" : "MANDATE_INVALID"); }
-        if (c.jti !== r.id || c.sub !== r.agent_id || (c.parent ?? null) !== (r.parent_id ?? null) || Number(c.cap) !== Number(r.cap_cents)) return finish(tx, id, "DENY", "MANDATE_INTEGRITY");
-        signedCap.set(r.id as string, Number(c.cap));
-      }
-      if (rows.some((r) => new Date(r.expires_at) < new Date())) return finish(tx, id, "DENY", "MANDATE_EXPIRED");
-
-      const remaining = rows.map((r) => signedCap.get(r.id as string)! - Number(r.consumed_cents));
+      const chk = await verifyChainRows(rows); // revocation + signatures + signed-claim agreement + validity, for the WHOLE chain
+      if (!chk.ok) return finish(tx, id, "DENY", chk.reason);
+      const ids = chk.ids, remaining = chk.remaining;
       const d = decide({ tool: req.tool, recipient_id: req.params.recipient_id, amount_cents: req.params.amount_cents,
         mandate: auth, chain_remaining_cents: remaining });
 
@@ -139,8 +125,10 @@ async function core(sql: Sql, run: string, credential: string, raw: unknown, dep
   }
 }
 
+export const REVIEW_TTL_MINUTES = 15;
 async function finish(tx: Tx, id: string, decision: Decision, reason: string, status?: GatewayResult["status"]): Promise<GatewayResult> {
   const st = status ?? "DENIED";
-  await tx`UPDATE actions SET decision = ${decision}, reason_code = ${reason}, status = ${st} WHERE id = ${id}`;
+  await tx`UPDATE actions SET decision = ${decision}, reason_code = ${reason}, status = ${st},
+           review_expires_at = ${st === "PENDING_REVIEW" ? tx`now() + make_interval(mins => ${REVIEW_TTL_MINUTES})` : null} WHERE id = ${id}`;
   return { decision, reason_code: reason, status: st, action_id: id, policy_version: POLICY_VERSION };
 }

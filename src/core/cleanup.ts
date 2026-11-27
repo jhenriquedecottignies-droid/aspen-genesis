@@ -6,6 +6,7 @@ export async function cleanupExpired(sql: Sql, limit = 500, hours = 24) {
   if (ids.length) {
     await sql.begin(async (tx) => {
       await tx`DELETE FROM executions WHERE run_id = ANY(${ids})`;
+      await tx`DELETE FROM reviews WHERE run_id = ANY(${ids})`;
       await tx`DELETE FROM actions WHERE run_id = ANY(${ids})`;
       await tx`DELETE FROM events WHERE run_id = ANY(${ids})`;
       await tx`DELETE FROM llm_usage WHERE run_id = ANY(${ids})`;
