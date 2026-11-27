@@ -68,13 +68,12 @@ export async function handleAction(sql: Sql, run: string, credential: string, ra
 
     return await sql.begin(async (tx) => {
       // Whole delegation chain, locked in a fixed order (no deadlocks), then checked + debited atomically.
-      const chain = await tx`WITH RECURSIVE c AS (
+      const rows = await tx`WITH RECURSIVE c AS (
           SELECT id, parent_id FROM mandates WHERE id = ${req.mandate_id}
           UNION ALL SELECT m.id, m.parent_id FROM mandates m JOIN c ON m.id = c.parent_id)
-        SELECT id FROM c`;
-      const ids = chain.map((r) => r.id as string);
-      const rows = await tx`SELECT id, cap_cents, consumed_cents, revoked, expires_at FROM mandates
-                            WHERE id = ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE`;
+        SELECT id, cap_cents, consumed_cents, revoked, expires_at FROM mandates
+        WHERE id IN (SELECT id FROM c) ORDER BY id FOR UPDATE`;
+      const ids = rows.map((r) => r.id as string);
       const id = randomUUID();
       const ins = await tx`INSERT INTO actions (id, run_id, mandate_id, agent_id, idempotency_key, params_digest, params,
             amount_cents, policy_version)
