@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ASPEN Genesis
 
-## Getting Started
+**The Trust Infrastructure for Autonomous Intelligence.** Genesis is the first integrated slice of two ASPEN products:
 
-First, run the development server:
+- **PASSPORT** — identity and authority for AI agents: signed *mandates* (JWS, Ed25519) that can only **shrink** when delegated.
+- **SENTINEL** — an execution firewall: every action an agent proposes is decided **ALLOW / DENY / REVIEW before anything executes**.
+
+> Hack Brasil 2026 · Track 06 (Cybersecurity). Live demo: https://aspen-genesis.vercel.app (no login). Payments are **simulated**: no real money moves.
+
+## The problem
+
+Agents that can spend money or call tools are usually guarded by per-request limits. Three agents can each stay under a R$ 5.000 limit and still spend R$ 12.000 of a R$ 10.000 authority — and delegation can quietly widen what an agent may do.
+
+## What Genesis demonstrates (and how it is verified)
+
+| Property | How |
+|---|---|
+| **One shared, atomic budget across the whole delegation chain** (sum of effects ≤ root authority) | every mandate in the chain is locked in a fixed order and debited in one transaction; DB `CHECK (consumed ≤ cap)`; 30 concurrent requests ⇒ exactly 10 executed |
+| **Authority only shrinks** (`child ⊆ parent`) | delegation is checked by PASSPORT; property test with random specs |
+| **Signed mandates, verified on every request — for every mandate in the chain** | JWS EdDSA; the budget uses the *signed* cap, so editing a DB column cannot grant budget |
+| **Fail-closed gateway; executor has no route** | any internal error ⇒ DENY and nothing executes; the executor is imported only by the gateway |
+| **Parameters bound to execution** | RFC 8785 canonical JSON → SHA-256 digest; the executor refuses different parameters |
+| **Idempotency** | same key + same params ⇒ not executed twice; same key + other params ⇒ 409 |
+| **Two real LLM agents in a delegation chain** | Procurement (LLM) asks PASSPORT to delegate; Finance (LLM) proposes a payment; SENTINEL decides. The models never see credentials or mandate ids, cannot pick a mandate, mint authority or execute |
+| **Human authorization of REVIEW operations** | approval is bound to the exact parameter digest, single-use, and re-validates identity, chain, revocation, expiry, scope, limits and shared budget; it can never widen authority |
+
+## Real vs. simulated (read this)
+
+- **Real:** the PASSPORT/SENTINEL logic, Postgres ledger and locking, signatures, the HTTP gateway, rate limits, the **two LLM agents** (OpenAI `gpt-4.1-mini` via tool calling), the dashboard.
+- **Deterministic fixtures:** three scenario agents (`agent-a/b/c`) and the 8 reproducible scenarios — always labeled *DETERMINISTIC*.
+- **Fallback:** if the LLM is unavailable or capped, agents fall back to a deterministic parser — always labeled *DETERMINISTIC FALLBACK* (and a fault-injection scenario shows it on purpose).
+- **Simulated:** the payment executor. No money moves.
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+docker run -d --name aspen-pg -e POSTGRES_PASSWORD=aspen_local -e POSTGRES_DB=aspen -p 127.0.0.1:54329:5432 postgres:16-alpine
+cp .env.example .env.local   # fill what you need
+pnpm migrate                 # applies db/migrations
+pnpm dev                     # http://localhost:3000
+pnpm test                    # full suite (real-LLM tests run only if OPENAI_API_KEY is set)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Tests: see [`docs/TEST_MATRIX.md`](docs/TEST_MATRIX.md) (T01–T26 traceability). External smoke test: `node scripts/smoke.mjs <url>`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Architecture
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Modular monolith: Next.js (App Router) + TypeScript + PostgreSQL.
 
-## Learn More
+```
+Human authority → PASSPORT root mandate → Procurement Agent (LLM)
+   → PASSPORT delegation (child ⊆ parent) → Finance Agent (LLM)
+   → SENTINEL gateway (POST /api/v1/actions) → decide() → ledger (atomic, chain-locked) → simulated executor → hash-chained evidence
+```
 
-To learn more about Next.js, take a look at the following resources:
+`src/passport` (mandates, delegation) · `src/sentinel` (pure `decide()`, gateway, chain validation, human review) · `src/executor` · `src/agents` (LLM loop, flow) · `src/demo` (scenarios) · `src/ui` (design system).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Security notes and limitations
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Passing tests are evidence, not a guarantee. Known limits, stated plainly:
 
-## Deploy on Vercel
+- **Prompt injection is not eliminated.** Out-of-mandate actions are blocked; an unwanted action *inside* the granted permissions (e.g., paying `supplier-2` instead of `supplier-1`) is still possible.
+- The evidence trail is **hash-chained to detect edits within the trust model**, not an absolutely immutable ledger: truncation or a recomputed rewrite by someone with database write access would not be detected.
+- Demo human authority = the session holder; agent credentials are bearer secrets (no proof-of-possession); no strong approver authentication.
+- The public session id is a capability (64 random bits). No load/DoS testing, no external penetration test, no formal verification. Not tested with screen readers or real mobile devices.
+- Sessions are isolated by `run_id`, rate-limited, and deleted after 24 h.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## License and notices
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Proprietary, **source-available for evaluation**: see [`LICENSE-DRAFT.md`](LICENSE-DRAFT.md) (to be published as `LICENSE` once approved) and [`docs/LICENSE-COMPLIANCE.md`](docs/LICENSE-COMPLIANCE.md). Third-party components keep their own licenses: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+Built during Hack Brasil 2026 in a repository created after the opening session, with no pre-event non-public code. Developed with AI assistance (Claude Code), which the regulation permits.
