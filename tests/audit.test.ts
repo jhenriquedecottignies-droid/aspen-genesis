@@ -13,7 +13,7 @@ process.env.DATABASE_URL ??= process.env.TEST_DATABASE_URL ?? "postgres://postgr
 beforeAll(setup);
 afterAll(() => sql.end());
 
-const mand = async (run: string, who: string) => (await sql`SELECT id FROM mandates WHERE run_id = ${run} AND label = ${"Sessão · " + who}`)[0].id as string;
+const mand = async (run: string, who: string) => (await sql`SELECT id FROM mandates WHERE run_id = ${run} AND label = ${"Session · " + who}`)[0].id as string;
 const exSum = async (run: string) => Number((await sql`SELECT COALESCE(SUM(amount_cents),0) s FROM executions WHERE run_id = ${run}`)[0].s);
 const body = (m: string, cents: number, key: string, over: Record<string, unknown> = {}) => ({
   mandate_id: m, tool: "payments.transfer", operation: "transfer",
@@ -23,7 +23,7 @@ describe("AUDIT: revocation × execution race", () => {
   it("no deadlock, no overspend, and nothing is allowed after the revoke commits", async () => {
     for (let round = 0; round < 3; round++) {
       const run = await createSession(sql, null);
-      const root = (await sql`SELECT id FROM mandates WHERE run_id = ${run} AND label = 'Sessão · raiz'`)[0].id as string;
+      const root = (await sql`SELECT id FROM mandates WHERE run_id = ${run} AND label = 'Session · root'`)[0].id as string;
       const m = await mand(run, "agent-a"); const cred = credentialFor(run, "agent-a");
       let revokedAt = Infinity;
       const acts = Array.from({ length: 40 }, (_, i) => (async () => {
@@ -184,14 +184,14 @@ describe("AUDIT: concurrency of limits, idempotency, trail", () => {
 describe("AUDIT F6: authority-chain integrity (ancestors are verified, not trusted)", () => {
   it("raising an ANCESTOR cap in the DB, or re-parenting a mandate, is detected and denied (MANDATE_INTEGRITY)", async () => {
     const run = await createSession(sql, null); const m = await mand(run, "agent-a"); const c = credentialFor(run, "agent-a");
-    const root = (await sql`SELECT id FROM mandates WHERE run_id = ${run} AND label = 'Sessão · raiz'`)[0].id as string;
+    const root = (await sql`SELECT id FROM mandates WHERE run_id = ${run} AND label = 'Session · root'`)[0].id as string;
     expect((await handleAction(sql, run, c, body(m, 100, "f6-ok-xxxxxxxxxx"))).decision).toBe("ALLOW");
     await sql`UPDATE mandates SET cap_cents = ${BRL(999999)} WHERE id = ${root}`;
     expect((await handleAction(sql, run, c, body(m, 100, "f6-cap-xxxxxxxxxx"))).reason_code).toBe("MANDATE_INTEGRITY");
     await sql`UPDATE mandates SET cap_cents = ${BRL(10000)} WHERE id = ${root}`;
     expect((await handleAction(sql, run, c, body(m, 100, "f6-back-xxxxxxxxx"))).decision).toBe("ALLOW"); // restored ⇒ valid again
     const other = await createSession(sql, null);
-    const otherRoot = (await sql`SELECT id FROM mandates WHERE run_id = ${other} AND label = 'Sessão · raiz'`)[0].id as string;
+    const otherRoot = (await sql`SELECT id FROM mandates WHERE run_id = ${other} AND label = 'Session · root'`)[0].id as string;
     await sql`UPDATE mandates SET parent_id = ${otherRoot} WHERE id = ${m}`;
     expect((await handleAction(sql, run, c, body(m, 100, "f6-par-xxxxxxxxxx"))).reason_code).toBe("MANDATE_INTEGRITY");
     expect(await exSum(run)).toBe(200); expect(await exSum(other)).toBe(0);

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
-export const metadata: Metadata = { title: "ASPEN Genesis — Border Control", description: "PASSPORT + SENTINEL: autoridade que só diminui, orçamento compartilhado atômico." };
+import { AppShell } from "@/ui/shell";
+export const metadata: Metadata = { title: "ASPEN Genesis — Trust Infrastructure for Autonomous Intelligence", description: "PASSPORT issues authority that only shrinks as it is delegated. SENTINEL decides every agent action before it executes." };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (<html lang="pt-BR"><body className="bg-zinc-950 text-zinc-100 antialiased">{children}</body></html>);
+  return (<html lang="en"><body><AppShell>{children}</AppShell></body></html>);
 }

@@ -16,7 +16,7 @@ console.log("  mode:", a2.j?.mode, "| decision:", a2.j?.proposals?.[0]?.result?.
 const st = await t("GET session state", () => call(`/api/v1/sessions/${run}`)); lat.push(st.ms);
 console.log(`  executed (simulated): ${st.j.executed.total_cents / 100} BRL in ${st.j.executed.count} executions | trail_intact=${st.j.trail_intact} | llm calls=${st.j.llm.calls} est US$ ${st.j.llm.est_cost_usd.toFixed(5)}`);
 // border: unknown agent over the public HTTP route
-const mand = st.j.mandates.find((m) => m.label === "Sessão · agent-a");
+const mand = st.j.mandates.find((m) => m.label === "Session · agent-a");
 const body = JSON.stringify({ mandate_id: mand.id, tool: "payments.transfer", operation: "transfer", params: { recipient_id: "supplier-1", amount_cents: 100, currency: "BRL", reference: "x" }, idempotency_key: "ext-12345678" });
 await t("POST /api/v1/actions bogus credential (expect 401)", () => call("/api/v1/actions", { method: "POST", headers: { authorization: "Bearer agc_intruder", "x-aspen-session": run }, body }));
 await t("POST /api/v1/actions no credential (expect 401)", () => call("/api/v1/actions", { method: "POST", headers: { "x-aspen-session": run }, body }));

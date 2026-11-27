@@ -9,7 +9,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const body = (await readJson(req)) as { instruction?: unknown } | undefined;
   if (!body || typeof body.instruction !== "string" || body.instruction.trim().length < 3) return json({ error: "INSTRUCTION_REQUIRED" }, 400);
   const sql = await db();
-  const [m] = await sql`SELECT id FROM mandates WHERE run_id = ${id} AND label = ${"Sessão · procurement-llm"}`;
+  const [m] = await sql`SELECT id FROM mandates WHERE run_id = ${id} AND label = ${"Session · procurement-llm"}`;
   if (!m) return json({ error: "SESSION_NOT_FOUND" }, 404);
   return json(await runProcurementAgent(sql, id, m.id, body.instruction));
 }

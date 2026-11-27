@@ -40,7 +40,7 @@ export async function registerAgents(sql: Sql, run: string) {
 /** Root mandate + one delegated child per agent (the shared budget lives on the root). */
 export async function buildChain(sql: Sql, run: string, label: string, agents: string[] = CHAIN_AGENTS) {
   const root = await issueRootMandate(sql, run, baseSpec(agents[0]));
-  await sql`UPDATE mandates SET label = ${label + " · raiz"} WHERE id = ${root.id}`;
+  await sql`UPDATE mandates SET label = ${label + " · root"} WHERE id = ${root.id}`;
   const kids: Record<string, Mandate> = {};
   for (const a of agents) {
     kids[a] = await delegate(sql, root.id, baseSpec(a, { expires_at: root.expires_at }));
@@ -55,7 +55,7 @@ export async function createSession(sql: Sql, ipHash: string | null) {
   const run = "s_" + randomUUID().replace(/-/g, "").slice(0, 16);
   await sql`INSERT INTO runs (id, ip_hash) VALUES (${run}, ${ipHash})`;
   await registerAgents(sql, run);
-  await buildChain(sql, run, "Sessão");
+  await buildChain(sql, run, "Session");
   return run;
 }
 
@@ -74,7 +74,9 @@ export async function getState(sql: Sql, run: string) {
   if (!r) return null;
   const agents = await sql`SELECT id, display_name, kind FROM agents WHERE run_id = ${run} ORDER BY id`;
   const mandates = await sql`SELECT id, parent_id, agent_id, label, cap_cents, per_tx_cents, review_above_cents, consumed_cents,
-      revoked, expires_at, tools, recipients FROM mandates WHERE run_id = ${run} ORDER BY created_at, id`;
+      revoked, expires_at, tools, recipients, jws FROM mandates WHERE run_id = ${run} ORDER BY created_at, id`;
+  const pending = await sql`SELECT id, agent_id, amount_cents, params->>'recipient_id' AS recipient_id, params_digest, mandate_id, created_at
+      FROM actions WHERE run_id = ${run} AND status = 'PENDING_REVIEW' ORDER BY created_at DESC LIMIT 50`;
   const events = await sql`SELECT id, ts, kind, agent_id, decision, reason_code, summary, source, amount_cents, mandate_id
       FROM events WHERE run_id = ${run} ORDER BY id DESC LIMIT 80`;
   const [ex] = await sql`SELECT COALESCE(SUM(amount_cents),0) AS total, COUNT(*)::int AS n FROM executions WHERE run_id = ${run}`;
@@ -83,7 +85,8 @@ export async function getState(sql: Sql, run: string) {
   return {
     run: r.id, created_at: r.created_at,
     agents,
-    mandates: mandates.map((m) => ({ ...m, cap_cents: num(m.cap_cents), per_tx_cents: num(m.per_tx_cents),
+    pending_reviews: pending.map((p) => ({ ...p, amount_cents: num(p.amount_cents) })),
+    mandates: mandates.map(({ jws, ...m }) => ({ ...m, fingerprint: sha256(jws).slice(0, 12), alg: "EdDSA (Ed25519)", cap_cents: num(m.cap_cents), per_tx_cents: num(m.per_tx_cents),
       review_above_cents: num(m.review_above_cents), consumed_cents: num(m.consumed_cents) })),
     events: events.map((e) => ({ ...e, id: num(e.id), amount_cents: e.amount_cents == null ? null : num(e.amount_cents) })),
     executed: { total_cents: num(ex.total), count: ex.n, simulated: true },

@@ -13,7 +13,7 @@ process.env.DATABASE_URL ??= process.env.TEST_DATABASE_URL ?? "postgres://postgr
 beforeAll(setup);
 afterAll(() => sql.end());
 
-const procMandate = async (run: string) => (await sql`SELECT id FROM mandates WHERE run_id = ${run} AND label = 'Sessão · procurement-llm'`)[0].id as string;
+const procMandate = async (run: string) => (await sql`SELECT id FROM mandates WHERE run_id = ${run} AND label = 'Session · procurement-llm'`)[0].id as string;
 const executedCents = async (run: string) => Number((await sql`SELECT COALESCE(SUM(amount_cents),0) s FROM executions WHERE run_id = ${run}`)[0].s);
 const req = (url: string, init?: RequestInit) => new Request("http://x" + url, init);
 
@@ -42,7 +42,7 @@ describe("Stage A: gateway over HTTP, isolation, abuse protection", () => {
   it("HTTP route: 401 bad credential, 400 bad schema, 200 allow, 403 deny, 202 review, 409 conflict", async () => {
     const { POST } = await import("../src/app/api/v1/actions/route");
     const run = await createSession(sql, null);
-    const m = (await sql`SELECT id FROM mandates WHERE run_id = ${run} AND label = 'Sessão · agent-a'`)[0].id;
+    const m = (await sql`SELECT id FROM mandates WHERE run_id = ${run} AND label = 'Session · agent-a'`)[0].id;
     const call = (cred: string, body: unknown, session = run) => POST(req("/api/v1/actions", { method: "POST",
       headers: { authorization: `Bearer ${cred}`, "x-aspen-session": session, "x-forwarded-for": "9.9.9." + Math.floor(Math.random() * 255) },
       body: JSON.stringify(body) }));
@@ -59,7 +59,7 @@ describe("Stage A: gateway over HTTP, isolation, abuse protection", () => {
   });
   it("T17 session isolation: credentials, mandates and events never cross sessions", async () => {
     const a = await createSession(sql, null), b = await createSession(sql, null);
-    const mB = (await sql`SELECT id FROM mandates WHERE run_id = ${b} AND label = 'Sessão · agent-a'`)[0].id;
+    const mB = (await sql`SELECT id FROM mandates WHERE run_id = ${b} AND label = 'Session · agent-a'`)[0].id;
     const body = { mandate_id: mB, tool: "payments.transfer", operation: "transfer",
       params: { recipient_id: "supplier-1", amount_cents: 100, currency: "BRL", reference: "x" }, idempotency_key: "iso-12345678" };
     expect((await handleAction(sql, a, credentialFor(b, "agent-a"), body)).reason_code).toBe("AUTH_INVALID"); // B's credential in A

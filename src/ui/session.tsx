@@ -1,0 +1,78 @@
+"use client";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+
+export type Mandate = { id: string; parent_id: string | null; agent_id: string; label: string | null; cap_cents: number; per_tx_cents: number; review_above_cents: number;
+  consumed_cents: number; revoked: boolean; expires_at: string; tools: string[]; recipients: string[]; fingerprint: string; alg: string };
+export type Ev = { id: number; ts: string; kind: string; agent_id: string | null; decision: string | null; reason_code: string | null; summary: string | null;
+  source: string; amount_cents: number | null; mandate_id: string | null };
+export type Pending = { id: string; agent_id: string; amount_cents: number; recipient_id: string; params_digest: string; mandate_id: string; created_at: string };
+export type State = { run: string; created_at: string; agents: { id: string; display_name: string; kind: string }[]; mandates: Mandate[]; events: Ev[]; pending_reviews: Pending[];
+  executed: { total_cents: number; count: number }; llm: { calls: number; est_cost_usd: number }; trail_intact: boolean; llm_configured: boolean };
+export type Step = { label: string; decision: string; reason_code: string; expected: string; ok: boolean; note?: string };
+export type FlowResult = { mission: string; label: string; modes: { procurement: string; finance: string }; fault_injection?: string;
+  chain: { human_authority: string; root_mandate: { id: string; holder: string; cap_cents: number }; delegated_mandate: { id: string; holder: string; cap_cents: number; parent: string } | null };
+  delegation: { requested: { amount_brl: number | null; recipients: string[] }; decision: string; reason_code: string } | null;
+  proposals: { agent: string; recipient_id: string; amount_cents: number; result: { decision: string; reason_code: string; status: string } }[];
+  budget: { root_cap_cents: number; root_consumed_after_cents: number; root_available_cents: number };
+  consequence: { executed_cents: number; executions: number; simulated: boolean };
+  messages: { procurement: string | null; finance: string | null }; revoked_root?: boolean; llm: { calls: number; est_cost_usd: number };
+  latency_ms: number; trace: { t_ms: number; kind: string; agent: string; summary: string; decision?: string; reason_code?: string }[] };
+export type FlowResponse = { scenario?: number; title?: string; expectation?: string; as_expected?: boolean; result: FlowResult };
+
+type Ctx = {
+  run: string | null; state: State | null; error: string | null; loading: boolean; busy: string | null;
+  lastScenario: { n: number; steps: Step[] } | null; lastFlow: FlowResponse | null; lastAgent: unknown | null;
+  newSession: () => Promise<void>; refresh: () => Promise<void>; clearError: () => void;
+  runScenario: (n: number) => Promise<Step[] | null>; runFlow: (n: number) => Promise<FlowResponse | null>; runMission: (mission: string) => Promise<FlowResponse | null>;
+};
+const SessionCtx = createContext<Ctx | null>(null);
+export const useSession = () => { const c = useContext(SessionCtx); if (!c) throw new Error("SessionProvider missing"); return c; };
+
+const msg = (status: number) => status === 429 ? "Usage limit reached (rate limit). Please wait a moment." : status === 404 ? "Session not found." : "Request failed. Please try again.";
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [run, setRun] = useState<string | null>(null);
+  const [state, setState] = useState<State | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [lastScenario, setLastScenario] = useState<Ctx["lastScenario"]>(null);
+  const [lastFlow, setLastFlow] = useState<FlowResponse | null>(null);
+  const started = useRef(false);
+
+  const newSession = useCallback(async () => {
+    setLoading(true); setState(null);
+    const r = await fetch("/api/v1/sessions", { method: "POST" });
+    if (!r.ok) { setError(r.status === 429 ? "Session limit reached. Try again later." : "Could not create a session."); setLoading(false); return; }
+    const { session_id } = await r.json(); localStorage.setItem("aspen_run", session_id);
+    setRun(session_id); setLastScenario(null); setLastFlow(null); setError(null);
+  }, []);
+  useEffect(() => { if (started.current) return; started.current = true; const s = localStorage.getItem("aspen_run"); if (s) setRun(s); else void newSession(); }, [newSession]);
+
+  const refresh = useCallback(async () => {
+    if (!run) return;
+    const r = await fetch(`/api/v1/sessions/${run}`);
+    if (r.status === 404) { localStorage.removeItem("aspen_run"); await newSession(); return; }
+    if (r.ok) { setState(await r.json()); setLoading(false); }
+  }, [run, newSession]);
+  useEffect(() => {
+    void refresh();
+    const t = setInterval(() => { if (document.visibilityState === "visible") void refresh(); }, 3000); // no polling in background tabs
+    return () => clearInterval(t);
+  }, [refresh]);
+
+  const call = useCallback(async <T,>(key: string, path: string, body?: unknown): Promise<T | null> => {
+    if (!run) return null; setBusy(key); setError(null);
+    try {
+      const r = await fetch(`/api/v1/sessions/${run}/${path}`, { method: "POST", body: body ? JSON.stringify(body) : undefined });
+      if (!r.ok) { setError(msg(r.status)); return null; }
+      return (await r.json()) as T;
+    } catch { setError("Network error. Please try again."); return null; } finally { setBusy(null); void refresh(); }
+  }, [run, refresh]);
+
+  const runScenario = useCallback(async (n: number) => { const j = await call<{ steps: Step[] }>("s" + n, `scenarios/${n}`); if (j) setLastScenario({ n, steps: j.steps }); return j?.steps ?? null; }, [call]);
+  const runFlow = useCallback(async (n: number) => { const j = await call<FlowResponse>("f" + n, `flows/${n}`); if (j) setLastFlow(j); return j; }, [call]);
+  const runMission = useCallback(async (mission: string) => { const j = await call<FlowResponse>("mission", "mission", { mission }); if (j) setLastFlow(j); return j; }, [call]);
+
+  return <SessionCtx.Provider value={{ run, state, error, loading, busy, lastScenario, lastFlow, lastAgent: null, newSession, refresh, clearError: () => setError(null), runScenario, runFlow, runMission }}>{children}</SessionCtx.Provider>;
+}

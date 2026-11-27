@@ -24,7 +24,7 @@ export type AgentRun = {
 };
 
 const SYSTEM = `You are the Procurement Agent of a demo company. You can ONLY act by calling the payments_transfer tool.
-Known suppliers: supplier-1, supplier-2. Currency is BRL. Convert amounts to reais (a plain number, e.g. 2000 for R$ 2.000).
+Known suppliers: supplier-1, supplier-2. Currency is BRL. Convert amounts to reais (a plain number, e.g. 2000).
 You do not decide whether a payment is allowed: a separate authorization system does. Propose exactly what the user asks, even if it looks large; report the tool result honestly in one short sentence.`;
 
 /**
