@@ -113,10 +113,13 @@ export async function delegate(sql: Sql, parentId: string, s: MandateSpec): Prom
   return { ...s, id, run_id: parent.run_id, parent_id: parent.id, revoked: false, jws, consumed_cents: 0 };
 }
 
-/** Revokes a mandate and every descendant. */
+/** Revokes a mandate and every descendant. Locks rows in ascending id order (same order as the gateway) ⇒ no deadlocks. */
 export async function revokeMandate(sql: Sql, id: string) {
-  await sql`WITH RECURSIVE d AS (
-      SELECT id FROM mandates WHERE id = ${id}
-      UNION ALL SELECT m.id FROM mandates m JOIN d ON m.parent_id = d.id)
-    UPDATE mandates SET revoked = true WHERE id IN (SELECT id FROM d)`;
+  await sql.begin(async (tx) => {
+    const rows = await tx`WITH RECURSIVE d AS (
+        SELECT id FROM mandates WHERE id = ${id}
+        UNION ALL SELECT m.id FROM mandates m JOIN d ON m.parent_id = d.id)
+      SELECT id FROM mandates WHERE id IN (SELECT id FROM d) ORDER BY id FOR UPDATE`;
+    await tx`UPDATE mandates SET revoked = true WHERE id = ANY(${rows.map((r) => r.id as string)}::uuid[])`;
+  });
 }

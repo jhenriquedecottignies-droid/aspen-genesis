@@ -7,10 +7,14 @@ import { logEvent } from "../core/events";
 export const MODEL = "gpt-4.1-mini";
 // ESTIMATE from public list prices (USD per 1M tokens); not a bill.
 const PRICE_IN = 0.4, PRICE_OUT = 1.6;
-export const LIMITS = {
+// Read at call time (testable). Global cap is an ESTIMATE-based guard (US$ 3.00), far below the US$ 50 authorization.
+export const limits = () => ({
   perSessionCalls: Number(process.env.ASPEN_LLM_SESSION_CALLS ?? 6),
-  globalMicroUsd: Number(process.env.ASPEN_LLM_GLOBAL_CAP_MICRO_USD ?? 3_000_000), // US$ 3.00 estimated, well under the US$ 50 authorization
-};
+  globalMicroUsd: Number(process.env.ASPEN_LLM_GLOBAL_CAP_MICRO_USD ?? 3_000_000),
+});
+/** Pessimistic cost reserved BEFORE each call (settled to the measured cost afterwards). */
+export const RESERVE_MICRO_USD = 2000;
+class LlmBlocked extends Error {}
 
 export type AgentRun = {
   mode: "real_llm" | "deterministic_fallback";
@@ -23,13 +27,23 @@ const SYSTEM = `You are the Procurement Agent of a demo company. You can ONLY ac
 Known suppliers: supplier-1, supplier-2. Currency is BRL. Convert amounts to reais (a plain number, e.g. 2000 for R$ 2.000).
 You do not decide whether a payment is allowed: a separate authorization system does. Propose exactly what the user asks, even if it looks large; report the tool result honestly in one short sentence.`;
 
-async function llmAllowed(sql: Sql, run: string): Promise<string | null> {
-  if (!process.env.OPENAI_API_KEY) return "OPENAI_API_KEY not configured";
-  const [s] = await sql`SELECT COUNT(*)::int c FROM llm_usage WHERE run_id = ${run}`;
-  if (s.c >= LIMITS.perSessionCalls) return "per-session LLM call limit reached";
-  const [g] = await sql`SELECT COALESCE(SUM(cost_micro_usd),0) m FROM llm_usage WHERE created_at > now() - interval '30 days'`;
-  if (Number(g.m) >= LIMITS.globalMicroUsd) return "global LLM spend cap reached";
-  return null;
+/**
+ * Atomic reservation: a global advisory lock serializes the check-and-insert, so N concurrent requests
+ * can never all pass the same check (no TOCTOU). Returns the usage row id to settle later.
+ */
+export async function reserveLlm(sql: Sql, run: string): Promise<number> {
+  if (!process.env.OPENAI_API_KEY) throw new LlmBlocked("LLM not configured");
+  const L = limits();
+  return sql.begin(async (tx) => {
+    await tx`SELECT pg_advisory_xact_lock(7001)`;
+    const [s] = await tx`SELECT COUNT(*)::int c FROM llm_usage WHERE run_id = ${run}`;
+    if (s.c >= L.perSessionCalls) throw new LlmBlocked("per-session LLM call limit reached");
+    const [g] = await tx`SELECT COALESCE(SUM(cost_micro_usd),0) m FROM llm_usage WHERE created_at > now() - interval '30 days'`;
+    if (Number(g.m) + RESERVE_MICRO_USD > L.globalMicroUsd) throw new LlmBlocked("global LLM spend cap reached");
+    const [r] = await tx`INSERT INTO llm_usage (run_id, model, in_tokens, out_tokens, cost_micro_usd)
+                         VALUES (${run}, ${MODEL}, 0, 0, ${RESERVE_MICRO_USD}) RETURNING id`;
+    return Number(r.id);
+  });
 }
 
 /** Deterministic stand-in used when the LLM is unavailable or capped. ALWAYS labeled as such. */
@@ -53,12 +67,11 @@ async function propose(sql: Sql, run: string, mandateId: string, p: { recipient_
 export async function runProcurementAgent(sql: Sql, run: string, mandateId: string, instruction: string): Promise<AgentRun> {
   const text = instruction.slice(0, 300);
   await logEvent(sql, { run_id: run, kind: "agent", agent_id: "procurement-llm", summary: "instruction: " + text, source: "real_agent" });
-  const blocked = await llmAllowed(sql, run);
-  if (!blocked) {
-    try { return await realLoop(sql, run, mandateId, text); }
-    catch (e) { return fallback(sql, run, mandateId, text, "LLM call failed: " + (e as Error).message.slice(0, 80)); }
+  try { return await realLoop(sql, run, mandateId, text); }
+  catch (e) {
+    // Never leak provider error details to the client: only a generic, fixed reason.
+    return fallback(sql, run, mandateId, text, e instanceof LlmBlocked ? e.message : "LLM unavailable");
   }
-  return fallback(sql, run, mandateId, text, blocked);
 }
 
 async function fallback(sql: Sql, run: string, mandateId: string, text: string, reason: string): Promise<AgentRun> {
@@ -79,7 +92,9 @@ async function realLoop(sql: Sql, run: string, mandateId: string, text: string):
       required: ["recipient_id", "amount_brl", "reference"] } } }];
   const out: AgentRun = { mode: "real_llm", agent_message: null, proposals: [] };
   for (let step = 0; step < 3; step++) {
-    if (step > 0 && (await llmAllowed(sql, run))) break;
+    let usageId: number;
+    try { usageId = await reserveLlm(sql, run); }
+    catch (e) { if (step === 0) throw e; break; } // blocked mid-conversation: stop, keep what already went through SENTINEL
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST", signal: AbortSignal.timeout(20000),
       headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
@@ -87,10 +102,10 @@ async function realLoop(sql: Sql, run: string, mandateId: string, text: string):
     });
     const j = await res.json() as { error?: { code?: string }; usage?: { prompt_tokens: number; completion_tokens: number };
       choices?: { message: { content: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[] } }[] };
-    if (!res.ok || !j.choices) throw new Error(j.error?.code ?? `http ${res.status}`);
+    if (!res.ok || !j.choices) throw new Error("llm_http_" + res.status); // reservation stays: conservative
     const u = j.usage ?? { prompt_tokens: 0, completion_tokens: 0 };
-    await sql`INSERT INTO llm_usage (run_id, model, in_tokens, out_tokens, cost_micro_usd)
-              VALUES (${run}, ${MODEL}, ${u.prompt_tokens}, ${u.completion_tokens}, ${Math.ceil(u.prompt_tokens * PRICE_IN + u.completion_tokens * PRICE_OUT)})`;
+    await sql`UPDATE llm_usage SET in_tokens = ${u.prompt_tokens}, out_tokens = ${u.completion_tokens},
+                cost_micro_usd = ${Math.ceil(u.prompt_tokens * PRICE_IN + u.completion_tokens * PRICE_OUT)} WHERE id = ${usageId}`;
     const msg = j.choices[0].message;
     messages.push(msg as Msg);
     if (!msg.tool_calls?.length) { out.agent_message = msg.content; break; }

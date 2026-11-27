@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 import type { Sql } from "./db";
 import { sha256 } from "./digest";
+import { cleanupExpired } from "./cleanup";
 import { issueRootMandate, delegate, type Mandate, type MandateSpec } from "../passport/mandates";
 
 export const BRL = (r: number) => Math.round(r * 100);
@@ -47,8 +48,7 @@ export async function buildChain(sql: Sql, run: string, label: string, agents: s
 
 export async function createSession(sql: Sql, ipHash: string | null) {
   // housekeeping: drop sessions older than 24h
-  const old = await sql`SELECT id FROM runs WHERE created_at < now() - interval '24 hours' LIMIT 20`;
-  for (const o of old) await deleteRun(sql, o.id);
+  await cleanupExpired(sql, 20).catch(() => {});
   const run = "s_" + randomUUID().replace(/-/g, "").slice(0, 16);
   await sql`INSERT INTO runs (id, ip_hash) VALUES (${run}, ${ipHash})`;
   await registerAgents(sql, run);
