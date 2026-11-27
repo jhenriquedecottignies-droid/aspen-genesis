@@ -180,3 +180,20 @@ describe("AUDIT: concurrency of limits, idempotency, trail", () => {
     expect((await sql`SELECT 1 FROM runs WHERE id = ${fresh}`).length).toBe(1);
   });
 });
+
+describe("AUDIT F6: authority-chain integrity (ancestors are verified, not trusted)", () => {
+  it("raising an ANCESTOR cap in the DB, or re-parenting a mandate, is detected and denied (MANDATE_INTEGRITY)", async () => {
+    const run = await createSession(sql, null); const m = await mand(run, "agent-a"); const c = credentialFor(run, "agent-a");
+    const root = (await sql`SELECT id FROM mandates WHERE run_id = ${run} AND label = 'Sessão · raiz'`)[0].id as string;
+    expect((await handleAction(sql, run, c, body(m, 100, "f6-ok-xxxxxxxxxx"))).decision).toBe("ALLOW");
+    await sql`UPDATE mandates SET cap_cents = ${BRL(999999)} WHERE id = ${root}`;
+    expect((await handleAction(sql, run, c, body(m, 100, "f6-cap-xxxxxxxxxx"))).reason_code).toBe("MANDATE_INTEGRITY");
+    await sql`UPDATE mandates SET cap_cents = ${BRL(10000)} WHERE id = ${root}`;
+    expect((await handleAction(sql, run, c, body(m, 100, "f6-back-xxxxxxxxx"))).decision).toBe("ALLOW"); // restored ⇒ valid again
+    const other = await createSession(sql, null);
+    const otherRoot = (await sql`SELECT id FROM mandates WHERE run_id = ${other} AND label = 'Sessão · raiz'`)[0].id as string;
+    await sql`UPDATE mandates SET parent_id = ${otherRoot} WHERE id = ${m}`;
+    expect((await handleAction(sql, run, c, body(m, 100, "f6-par-xxxxxxxxxx"))).reason_code).toBe("MANDATE_INTEGRITY");
+    expect(await exSum(run)).toBe(200); expect(await exSum(other)).toBe(0);
+  });
+});

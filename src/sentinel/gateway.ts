@@ -90,7 +90,7 @@ async function core(sql: Sql, run: string, credential: string, raw: unknown, dep
       const rows = await tx`WITH RECURSIVE c AS (
           SELECT id, parent_id FROM mandates WHERE id = ${req.mandate_id}
           UNION ALL SELECT m.id, m.parent_id FROM mandates m JOIN c ON m.id = c.parent_id)
-        SELECT id, cap_cents, consumed_cents, revoked, expires_at FROM mandates
+        SELECT id, parent_id, agent_id, jws, cap_cents, consumed_cents, revoked, expires_at FROM mandates
         WHERE id IN (SELECT id FROM c) ORDER BY id FOR UPDATE`;
       const ids = rows.map((r) => r.id as string);
       const id = randomUUID();
@@ -110,9 +110,18 @@ async function core(sql: Sql, run: string, credential: string, raw: unknown, dep
       deps.beforeDecide?.();
 
       if (rows.some((r) => r.revoked)) return finish(tx, id, "DENY", "MANDATE_REVOKED");
+      // Chain integrity (F6): EVERY mandate in the chain must carry a valid PASSPORT signature whose signed claims agree with the
+      // DB row (identity, parent link, cap). The budget uses the SIGNED cap, so editing a cap column cannot grant budget.
+      const signedCap = new Map<string, number>();
+      for (const r of rows) {
+        let c;
+        try { c = await verifyMandateJws(r.jws); } catch (e) { return finish(tx, id, "DENY", e instanceof PassportError && e.code === "MANDATE_EXPIRED" ? "MANDATE_EXPIRED" : "MANDATE_INVALID"); }
+        if (c.jti !== r.id || c.sub !== r.agent_id || (c.parent ?? null) !== (r.parent_id ?? null) || Number(c.cap) !== Number(r.cap_cents)) return finish(tx, id, "DENY", "MANDATE_INTEGRITY");
+        signedCap.set(r.id as string, Number(c.cap));
+      }
       if (rows.some((r) => new Date(r.expires_at) < new Date())) return finish(tx, id, "DENY", "MANDATE_EXPIRED");
 
-      const remaining = rows.map((r) => Number(r.cap_cents) - Number(r.consumed_cents));
+      const remaining = rows.map((r) => signedCap.get(r.id as string)! - Number(r.consumed_cents));
       const d = decide({ tool: req.tool, recipient_id: req.params.recipient_id, amount_cents: req.params.amount_cents,
         mandate: auth, chain_remaining_cents: remaining });
 
