@@ -130,10 +130,12 @@ describe("Stage B: real AI agent (T19) and labeled fallback (T21)", () => {
     console.log(`[T19] llm calls=${u.c} est_cost_usd=${(Number(u.m) / 1e6).toFixed(6)}`);
   });
   it("LLM per-session cap forces the labeled fallback", async () => {
+    process.env.ASPEN_LLM_SESSION_CALLS = "6"; // default is now 24 (multi-agent flows use ~5 calls each)
     const run = await createSession(sql, null);
     for (let i = 0; i < 6; i++) await sql`INSERT INTO llm_usage (run_id, model, in_tokens, out_tokens, cost_micro_usd) VALUES (${run}, 'x', 1, 1, 1)`;
     process.env.OPENAI_API_KEY ??= "sk-test-not-used";
     const r = await runProcurementAgent(sql, run, await procMandate(run), "Pague R$ 100 ao supplier-1");
+    delete process.env.ASPEN_LLM_SESSION_CALLS;
     expect(r.mode).toBe("deterministic_fallback");
     expect(r.fallback_reason).toMatch(/limit/);
   });
