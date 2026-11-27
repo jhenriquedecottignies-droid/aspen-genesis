@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useSession } from "@/ui/session";
 import { BudgetBar, Button, Card, DecisionBadge, EmptyState, Icon, PageHeader, Skeleton, SourceBadge, Stat, Table, brl, time, REASON } from "@/ui/kit";
 
-const SCEN = ["Legitimate agent, authorized operation", "Unknown agent at the Digital Trust Border", "Action outside permissions", "Improper authority amplification (delegation)", "Three agents, shared R$ 10,000 budget", "Duplicate execution attempt", "Revoked and expired mandates", "Operation requiring human review (not executed)"];
+const SCEN = ["Legitimate agent, authorized operation", "Unknown agent at the Digital Trust Border", "Action outside permissions", "Improper authority amplification (delegation)", "Three agents, shared R$ 10,000 budget", "Duplicate execution attempt", "Revoked and expired mandates", "Operation held for human review (approve or reject in Authorization Center)"];
 
 export default function CommandCenter() {
   const { state, busy, runScenario, lastScenario, loading } = useSession();

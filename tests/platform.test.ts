@@ -77,7 +77,9 @@ describe("Stage A: gateway over HTTP, isolation, abuse protection", () => {
   it("T16 the executor has no route and is imported only by the gateway", () => {
     const files = execSync("git ls-files src", { encoding: "utf8" }).split("\n").filter((f) => f.endsWith(".ts") || f.endsWith(".tsx"));
     const importers = files.filter((f) => /executor\/executor/.test(readFileSync(f, "utf8"))).filter((f) => !f.endsWith("executor/executor.ts"));
-    expect(importers).toEqual(["src/sentinel/gateway.ts"]);
+    // Only the two SENTINEL paths may execute: the gateway and the human-review path (which re-validates everything first).
+    expect(importers.sort()).toEqual(["src/sentinel/gateway.ts", "src/sentinel/review.ts"]);
+    expect(importers.every((f) => f.startsWith("src/sentinel/"))).toBe(true);        // never an API route, UI, or agent module
     expect(files.some((f) => f.startsWith("src/app/api") && f.includes("executor"))).toBe(false);
   });
   it("T18 no credentials in tracked files", () => {

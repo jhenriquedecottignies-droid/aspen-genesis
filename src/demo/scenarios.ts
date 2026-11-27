@@ -14,7 +14,7 @@ export const SCENARIOS = [
   { n: 5, title: "Three agents, shared R$ 10,000 budget" },
   { n: 6, title: "Duplicate execution attempt" },
   { n: 7, title: "Revoked and expired mandates" },
-  { n: 8, title: "Operation requiring human review (not executed while pending)" },
+  { n: 8, title: "Operation held for human review (not executed while pending)" },
 ] as const;
 
 const SRC = { source: "deterministic_scenario" };
