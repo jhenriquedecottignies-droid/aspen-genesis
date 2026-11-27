@@ -1,7 +1,6 @@
 import { db, ipHash, json, limited, readJson } from "@/core/http";
 import { handleAction } from "@/sentinel/gateway";
 
-export const dynamic = "force-dynamic";
 const STATUS: Record<string, number> = { AUTH_INVALID: 401, SCHEMA_INVALID: 400, IDEMPOTENCY_CONFLICT: 409, GATEWAY_ERROR: 503 };
 
 /** The ONLY way an agent can request an action. Authentication: Bearer agent credential + X-Aspen-Session. */

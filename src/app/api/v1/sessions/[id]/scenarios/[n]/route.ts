@@ -1,7 +1,6 @@
 import { db, ipHash, json, limited } from "@/core/http";
 import { runScenario, SCENARIOS } from "@/demo/scenarios";
 
-export const dynamic = "force-dynamic";
 export async function POST(req: Request, ctx: { params: Promise<{ id: string; n: string }> }) {
   const { id, n } = await ctx.params;
   const num = Number(n);

@@ -1,7 +1,6 @@
 import { db, ipHash, json, limited, readJson } from "@/core/http";
 import { runProcurementAgent } from "@/agents/procurement";
 
-export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;

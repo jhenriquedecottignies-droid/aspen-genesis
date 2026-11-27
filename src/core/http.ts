@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSql } from "./db";
-import { migrate } from "./migrate";
 import { hit } from "./ratelimit";
 
 export const ipHash = (req: Request) => {
@@ -10,9 +9,8 @@ export const ipHash = (req: Request) => {
 };
 export const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-let migrated: Promise<void> | null = null;
-/** Idempotent schema bootstrap (CREATE IF NOT EXISTS), once per instance. */
-export const db = async () => { const s = getSql(); migrated ??= migrate(s); await migrated; return s; };
+/** Schema is applied out-of-band (`pnpm migrate`), never at request time. */
+export const db = async () => getSql();
 
 /** Returns a 429 response if over limit, otherwise null. Fail-closed if the limiter itself fails. */
 export async function limited(key: string, limit: number, windowSec: number) {
