@@ -23,10 +23,10 @@ function Shell({ children }: { children: ReactNode }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-accent focus:px-3 focus:py-1.5 focus:text-canvas">Skip to content</a>
       <aside className="border-b border-line bg-surface-1 md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-b-0 md:border-r">
         <div className="flex items-center gap-2 px-4 py-3 md:py-5"><BrandMark />
-          <div><div className="text-sm font-semibold tracking-wide">{BRAND.name}</div><div className="text-[10px] uppercase tracking-[0.12em] text-fg-subtle">{BRAND.edition} · Trust Infrastructure</div></div></div>
+          <div><div className="text-sm font-semibold tracking-wide">{BRAND.name}</div><div className="text-[11px] uppercase tracking-[0.12em] text-fg-subtle">{BRAND.edition} · Trust Infrastructure</div></div></div>
         <nav aria-label="Primary" className="flex gap-1 overflow-x-auto px-2 pb-2 md:block md:space-y-0.5 md:overflow-visible md:pb-0">
           {NAV.map((i) => { const on = i.href === "/" ? path === "/" : path.startsWith(i.href);
-            return <Link key={i.href} href={i.href} aria-current={on ? "page" : undefined} className={`flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 text-sm transition ${on ? "bg-surface-3 text-fg" : "text-fg-muted hover:bg-surface-2 hover:text-fg"}`}><span className="font-mono text-[10px] text-fg-subtle">{i.n}</span>{i.label}</Link>; })}
+            return <Link key={i.href} href={i.href} aria-current={on ? "page" : undefined} className={`flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 text-sm transition ${on ? "bg-surface-3 text-fg" : "text-fg-muted hover:bg-surface-2 hover:text-fg"}`}><span className="font-mono text-[11px] text-fg-subtle">{i.n}</span>{i.label}</Link>; })}
         </nav>
         <div className="hidden px-4 py-4 text-[11px] leading-relaxed text-fg-subtle md:absolute md:bottom-0 md:block md:w-60">Prototype for evaluation. Payments are <b className="text-fg-muted">simulated</b>; no real money moves. Do not enter personal data.</div>
       </aside>

@@ -24,7 +24,7 @@ export default function Sentinel() {
               <div className="mt-3 border-t border-line pt-2 text-lg font-semibold tabular-nums">{acts.length}<span className="ml-1 text-xs font-normal text-fg-subtle">total</span></div></div>
             <div className="hidden items-center text-fg-subtle md:flex" aria-hidden><Icon.arrow /></div>
             <div className="rounded-md border border-accent/40 bg-accent-soft/40 p-3"><div className="mb-2 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-accent"><Icon.shield />SENTINEL · checks in order</div>
-              <ol className="grid grid-cols-1 gap-x-3 gap-y-1 text-xs sm:grid-cols-2">{RULES.map((r, i) => (<li key={r} className="flex items-center justify-between gap-2"><span className="text-fg-muted"><span className="mr-1 font-mono text-[10px] text-fg-subtle">{String(i + 1).padStart(2, "0")}</span>{r}</span>
+              <ol className="grid grid-cols-1 gap-x-3 gap-y-1 text-xs sm:grid-cols-2">{RULES.map((r, i) => (<li key={r} className="flex items-center justify-between gap-2"><span className="text-fg-muted"><span className="mr-1 font-mono text-[11px] text-fg-subtle">{String(i + 1).padStart(2, "0")}</span>{r}</span>
                 {byRule[r] ? <span className="rounded-sm bg-deny-soft px-1 text-[11px] font-semibold text-deny tabular-nums" title="requests stopped by this rule">{byRule[r]}</span> : null}</li>))}</ol></div>
             <div className="hidden items-center text-fg-subtle md:flex" aria-hidden><Icon.arrow /></div>
             <div className="space-y-2">

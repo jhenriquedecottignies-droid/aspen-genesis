@@ -71,7 +71,7 @@ const SRC: Record<string, [string, string]> = {
 };
 export function SourceBadge({ source }: { source: string }) {
   const [t, c] = SRC[source] ?? [source, "border-line-strong text-fg-muted bg-surface-3"];
-  return <span className={`inline-block rounded-sm border px-1.5 py-0.5 text-[10px] font-semibold tracking-wide ${c}`}>{t}</span>;
+  return <span className={`inline-block rounded-sm border px-1.5 py-0.5 text-[11px] font-semibold tracking-wide ${c}`}>{t}</span>;
 }
 export const Chip = ({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "deny" | "review" | "allow" | "accent" }) => {
   const c = { neutral: "border-line-strong text-fg-muted", deny: "border-deny/40 text-deny", review: "border-review/40 text-review", allow: "border-allow/40 text-allow", accent: "border-accent/40 text-accent" }[tone];
@@ -80,14 +80,14 @@ export const Chip = ({ children, tone = "neutral" }: { children: ReactNode; tone
 
 /* ---------- layout primitives ---------- */
 export const Card = ({ title, right, children, className = "" }: { title?: string; right?: ReactNode; children: ReactNode; className?: string }) => (
-  <section className={`rounded-lg border border-line bg-surface-1 ${className}`}>
+  <section className={`min-w-0 rounded-lg border border-line bg-surface-1 ${className}`}>
     {title && <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5"><h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-muted">{title}</h2>{right}</header>}
     <div className="p-4">{children}</div>
   </section>);
 export const PageHeader = ({ title, subtitle, right }: { title: string; subtitle: string; right?: ReactNode }) => (
   <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-2xl font-semibold tracking-tight">{title}</h1><p className="mt-1 max-w-3xl text-sm text-fg-muted">{subtitle}</p></div>{right}</div>);
 export const Stat = ({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "allow" | "deny" | "review" }) => (
-  <div className="rounded-lg border border-line bg-surface-1 p-4"><div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">{label}</div>
+  <div className="min-w-0 rounded-lg border border-line bg-surface-1 p-4"><div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">{label}</div>
     <div className={`mt-1 text-2xl font-semibold tabular-nums ${tone === "allow" ? "text-allow" : tone === "deny" ? "text-deny" : tone === "review" ? "text-review" : ""}`}>{value}</div>{hint && <div className="mt-0.5 text-xs text-fg-subtle">{hint}</div>}</div>);
 export const KV = ({ k, children }: { k: string; children: ReactNode }) => (<div className="flex justify-between gap-3 py-0.5 text-xs"><dt className="text-fg-subtle">{k}</dt><dd className="text-right text-fg-muted">{children}</dd></div>);
 export const Mono = ({ children }: { children: ReactNode }) => <code className="font-mono text-[12px] text-fg-muted">{children}</code>;

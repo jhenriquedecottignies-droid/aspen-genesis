@@ -54,7 +54,7 @@ export default function CommandCenter() {
       <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5">
         {loading && !state ? Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-24" />) : <>
           <Stat label="Active agents" value={state?.agents.length ?? 0} hint={`${state?.agents.filter((a) => a.kind === "llm").length ?? 0} real LLM · rest deterministic fixtures`} />
-          <Stat label="Authority granted" value={brl(granted)} hint={`${roots.length} root mandate(s)`} />
+          <Stat label="Root authority issued" value={brl(granted)} hint={`sum of ${roots.length} root mandate(s): every scenario issues its own`} />
           <Stat label="Consumed" value={brl(used)} hint={`${state?.executed.count ?? 0} simulated executions`} />
           <Stat label="Decisions" value={actions.length} hint={<span><span className="text-allow">{n("ALLOW")} allow</span> · <span className="text-deny">{n("DENY")} deny</span> · <span className="text-review">{n("REVIEW")} review</span></span>} />
           <Stat label="Evidence trail" value={state?.trail_intact === false ? "Altered" : "Intact"} tone={state?.trail_intact === false ? "deny" : "allow"} hint="hash-chained per session" />
@@ -62,18 +62,18 @@ export default function CommandCenter() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-5">
-        <Card title="Recent decisions" className="lg:col-span-3" right={<Link href="/activity" className="text-xs text-accent hover:underline">All activity →</Link>}>
+        <Card title="Recent decisions" className="lg:col-span-3" right={<Link href="/activity" className="inline-block py-1.5 text-xs text-accent hover:underline">All activity →</Link>}>
           {!state ? <Skeleton className="h-40" /> : actions.length === 0 ? <EmptyState title="No decisions yet" hint="Run the signature demo above, or any scenario, and every decision will appear here with its reason." /> :
             <Table head={["Time", "Source", "Agent", "Decision", "Amount", "Reason"]}>{actions.slice(0, 6).map((e) => (
               <tr key={e.id}><td className="px-3 py-2 text-fg-subtle tabular-nums">{time(e.ts)}</td><td className="px-3 py-2"><SourceBadge source={e.source} /></td><td className="px-3 py-2 font-mono">{e.agent_id ?? "unknown"}</td>
                 <td className="px-3 py-2"><DecisionBadge decision={e.decision} size="sm" /></td><td className="px-3 py-2 tabular-nums">{e.amount_cents != null ? brl(e.amount_cents) : "—"}</td><td className="px-3 py-2 text-fg-muted">{REASON[e.reason_code ?? ""]?.label ?? e.reason_code}</td></tr>))}</Table>}
         </Card>
-        <Card title="Authority budgets" className="lg:col-span-2" right={<Link href="/authority" className="text-xs text-accent hover:underline">Authority flow →</Link>}>
+        <Card title="Authority budgets" className="lg:col-span-2" right={<Link href="/authority" className="inline-block py-1.5 text-xs text-accent hover:underline">Authority flow →</Link>}>
           {!state ? <Skeleton className="h-40" /> : roots.length === 0 ? <EmptyState title="No mandates" /> :
             <ul className="space-y-4">{roots.slice().reverse().slice(0, 4).map((r) => (<li key={r.id}><div className="mb-1 flex items-center justify-between text-xs"><span className="font-medium">{r.label ?? r.id.slice(0, 8)}</span>{r.revoked && <span className="text-deny">REVOKED</span>}</div><BudgetBar consumed={r.consumed_cents} cap={r.cap_cents} label={`${r.label} budget`} /></li>))}</ul>}
         </Card>
       </div>
-      <Card className="mt-5" title="More scenarios to explore (deterministic, reproducible, no LLM)" right={<Link href="/authority" className="text-xs text-accent hover:underline">Real multi-agent flows F1–F7 →</Link>}>
+      <Card className="mt-5" title="More scenarios to explore (deterministic, reproducible, no LLM)" right={<Link href="/authority" className="inline-block py-1.5 text-xs text-accent hover:underline">Real multi-agent flows F1–F7 →</Link>}>
         <div className="flex flex-wrap gap-2">{SCEN.map((t, i) => (<button key={i} disabled={!!busy} onClick={() => void runScenario(i + 1)} className="rounded-md border border-line bg-surface-2 px-3 py-1.5 text-left text-xs transition hover:bg-surface-3 disabled:opacity-50"><span className="mr-1 font-mono text-fg-subtle">{i + 1}</span>{t}{busy === "s" + (i + 1) ? " …" : ""}</button>))}</div>
         {lastScenario && <div className="mt-3 border-t border-line pt-3" aria-live="polite"><div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">Scenario {lastScenario.n}: {SCEN[lastScenario.n - 1]}</div>
           <ul className="space-y-1.5">{lastScenario.steps.map((s, i) => (<li key={i} className="flex flex-wrap items-center gap-2 text-sm"><span className={s.ok ? "text-allow" : "text-deny"} aria-label={s.ok ? "as expected" : "not as expected"}>{s.ok ? "✓" : "✗"}</span><DecisionBadge decision={s.decision} size="sm" /><span>{s.label}</span><span className="text-fg-subtle">— {REASON[s.reason_code]?.label ?? s.reason_code}{s.note ? ` · ${s.note}` : ""}</span></li>))}</ul></div>}
