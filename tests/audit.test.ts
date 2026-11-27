@@ -197,3 +197,23 @@ describe("AUDIT F6: authority-chain integrity (ancestors are verified, not trust
     expect(await exSum(run)).toBe(200); expect(await exSum(other)).toBe(0);
   });
 });
+
+describe("Release candidate: schema guarantees (migration 004)", () => {
+  it("the database refuses any non-simulated execution (no real payment path)", async () => {
+    const run = await createSession(sql, null); const m = await mand(run, "agent-a"); const c = credentialFor(run, "agent-a");
+    const r = await handleAction(sql, run, c, body(m, 100, "sim-ok-xxxxxxxxxx")); expect(r.decision).toBe("ALLOW");
+    await expect(sql`UPDATE executions SET simulated = false WHERE run_id = ${run}`).rejects.toThrow();
+    await expect(sql`INSERT INTO executions (id, action_id, run_id, recipient_id, amount_cents, simulated) VALUES (gen_random_uuid(), ${r.action_id!}, ${run}, 'x', 1, false)`).rejects.toThrow();
+  });
+  it("rollback compatibility: the previous app's cleanup (DELETE FROM actions) still works when review rows exist", async () => {
+    const run = await createSession(sql, null); const m = await mand(run, "agent-a"); const c = credentialFor(run, "agent-a");
+    const h = await handleAction(sql, run, c, body(m, BRL(4800), "rb-review-xxxxxxx")); expect(h.decision).toBe("REVIEW");
+    const [a] = await sql`SELECT params_digest FROM actions WHERE id = ${h.action_id!}`;
+    const { decideReview } = await import("../src/sentinel/review");
+    await decideReview(sql, run, h.action_id!, { decision: "reject", params_digest: a.params_digest });
+    expect((await sql`SELECT count(*)::int c FROM reviews WHERE run_id = ${run}`)[0].c).toBe(1);
+    await sql`DELETE FROM executions WHERE run_id = ${run}`;
+    await sql`DELETE FROM actions WHERE run_id = ${run}`;               // exactly what the OLD cleanup does (no knowledge of reviews)
+    expect((await sql`SELECT count(*)::int c FROM reviews WHERE run_id = ${run}`)[0].c).toBe(0);
+  });
+});
