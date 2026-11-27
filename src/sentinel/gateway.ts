@@ -5,6 +5,7 @@ import { digest, sha256 } from "../core/digest";
 import { verifyMandateJws, PassportError } from "../passport/mandates";
 import { executePayment } from "../executor/executor";
 import { decide, POLICY_VERSION, type Decision } from "./decide";
+import { logEvent } from "../core/events";
 
 export const ActionRequest = z.object({
   mandate_id: z.string().uuid(),
@@ -43,9 +44,27 @@ export async function authenticateAgent(sql: Sql, run: string, credential: strin
 }
 
 /** The only entry point agents have. Fail-closed: any error ⇒ DENY and nothing executes. */
-export async function handleAction(sql: Sql, run: string, credential: string, raw: unknown, deps: GatewayDeps = {}): Promise<GatewayResult> {
+export type ActionMeta = { source?: string };
+
+/** Public entry: runs the decision pipeline, then appends a hash-chained event for EVERY outcome (incl. border denials). */
+export async function handleAction(sql: Sql, run: string, credential: string, raw: unknown, deps: GatewayDeps = {}, meta: ActionMeta = {}): Promise<GatewayResult> {
+  const ctx: { agentId?: string | null; mandateId?: string; amount?: number } = {};
+  const result = await core(sql, run, credential, raw, deps, meta, ctx);
+  const r = raw as { mandate_id?: unknown; params?: { amount_cents?: unknown } } | null;
+  await logEvent(sql, {
+    run_id: run, kind: "action", agent_id: ctx.agentId ?? null, decision: result.decision, reason_code: result.reason_code,
+    summary: result.replayed ? "replayed (idempotent): not executed again" : result.status,
+    source: meta.source ?? "external", action_id: result.action_id ?? null,
+    mandate_id: typeof r?.mandate_id === "string" && /^[0-9a-f-]{36}$/i.test(r.mandate_id) ? r.mandate_id : null,
+    amount_cents: typeof r?.params?.amount_cents === "number" ? r.params.amount_cents : null,
+  });
+  return result;
+}
+
+async function core(sql: Sql, run: string, credential: string, raw: unknown, deps: GatewayDeps, meta: ActionMeta, ctx: { agentId?: string | null }): Promise<GatewayResult> {
   try {
     const agentId = await authenticateAgent(sql, run, credential);
+    ctx.agentId = agentId;
     if (!agentId) return deny("AUTH_INVALID");
     const parsed = ActionRequest.safeParse(raw);
     if (!parsed.success) return deny("SCHEMA_INVALID");
@@ -76,9 +95,9 @@ export async function handleAction(sql: Sql, run: string, credential: string, ra
       const ids = rows.map((r) => r.id as string);
       const id = randomUUID();
       const ins = await tx`INSERT INTO actions (id, run_id, mandate_id, agent_id, idempotency_key, params_digest, params,
-            amount_cents, policy_version)
+            amount_cents, policy_version, source)
           VALUES (${id}, ${run}, ${req.mandate_id}, ${agentId}, ${req.idempotency_key}, ${pdigest},
-            ${tx.json(req.params)}, ${req.params.amount_cents}, ${POLICY_VERSION})
+            ${tx.json(req.params)}, ${req.params.amount_cents}, ${POLICY_VERSION}, ${meta.source ?? "external"})
           ON CONFLICT (run_id, agent_id, idempotency_key) DO NOTHING RETURNING id`;
       if (ins.length === 0) {
         const [prev] = await tx`SELECT * FROM actions WHERE run_id = ${run} AND agent_id = ${agentId}
