@@ -63,38 +63,39 @@ export function DecisionBadge({ decision, size = "md" }: { decision: string | nu
   return <span className={`inline-flex items-center gap-1 rounded-sm border px-1.5 ${size === "sm" ? "text-[11px] py-0" : "text-xs py-0.5"} font-semibold tracking-wide ${c}`}>{ic}{t}</span>;
 }
 const SRC: Record<string, [string, string]> = {
-  real_agent: ["REAL LLM AGENT", "border-accent/40 text-accent bg-accent-soft"],
+  real_agent: ["REAL LLM AGENT", "border-accent/40 text-accent-fg bg-accent-soft"],
   deterministic_fallback: ["DETERMINISTIC FALLBACK", "border-review/40 text-review bg-review-soft"],
   deterministic_scenario: ["DETERMINISTIC SCENARIO", "border-line-strong text-fg-muted bg-surface-3"],
   human_authority: ["HUMAN AUTHORITY", "border-line-strong text-fg bg-surface-3"],
   external: ["EXTERNAL API", "border-line-strong text-fg-muted bg-surface-3"],
 };
-export function SourceBadge({ source }: { source: string }) {
+const SHORT: Record<string, string> = { real_agent: "REAL LLM", deterministic_fallback: "FALLBACK", deterministic_scenario: "SCENARIO", human_authority: "HUMAN", external: "EXTERNAL" };
+export function SourceBadge({ source, short }: { source: string; short?: boolean }) {
   const [t, c] = SRC[source] ?? [source, "border-line-strong text-fg-muted bg-surface-3"];
-  return <span className={`inline-block rounded-sm border px-1.5 py-0.5 text-[11px] font-semibold tracking-wide ${c}`}>{t}</span>;
+  return <span className={`inline-block whitespace-nowrap rounded-sm border px-1.5 py-0.5 text-[11px] font-semibold tracking-wide ${c}`} title={t}>{short ? SHORT[source] ?? t : t}</span>;
 }
 export const Chip = ({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "deny" | "review" | "allow" | "accent" }) => {
-  const c = { neutral: "border-line-strong text-fg-muted", deny: "border-deny/40 text-deny", review: "border-review/40 text-review", allow: "border-allow/40 text-allow", accent: "border-accent/40 text-accent" }[tone];
-  return <span className={`inline-block rounded-sm border px-1.5 py-0.5 text-[11px] ${c}`}>{children}</span>;
+  const c = { neutral: "border-line-strong text-fg-muted", deny: "border-deny/40 text-deny", review: "border-review/40 text-review", allow: "border-allow/40 text-allow", accent: "border-accent/40 text-accent-fg" }[tone];
+  return <span className={`inline-block whitespace-nowrap rounded-sm border px-1.5 py-0.5 text-[11px] ${c}`}>{children}</span>;
 };
 
 /* ---------- layout primitives ---------- */
 export const Card = ({ title, right, children, className = "" }: { title?: string; right?: ReactNode; children: ReactNode; className?: string }) => (
   <section className={`min-w-0 rounded-lg border border-line bg-surface-1 ${className}`}>
-    {title && <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5"><h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-muted">{title}</h2>{right}</header>}
+    {title && <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5"><h2 className="eyebrow text-fg-muted">{title}</h2>{right}</header>}
     <div className="p-4">{children}</div>
   </section>);
-export const PageHeader = ({ title, subtitle, right }: { title: string; subtitle: string; right?: ReactNode }) => (
-  <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-2xl font-semibold tracking-tight">{title}</h1><p className="mt-1 max-w-3xl text-sm text-fg-muted">{subtitle}</p></div>{right}</div>);
+export const PageHeader = ({ title, subtitle, right, eyebrow }: { title: string; subtitle: string; right?: ReactNode; eyebrow?: string }) => (
+  <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div>{eyebrow && <div className="eyebrow mb-2 text-accent-fg">{eyebrow}</div>}<h1 className="text-2xl font-semibold tracking-tight md:text-[28px]">{title}</h1><p className="mt-1.5 max-w-3xl text-sm text-fg-muted">{subtitle}</p></div>{right}</div>);
 export const Stat = ({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "allow" | "deny" | "review" }) => (
-  <div className="min-w-0 rounded-lg border border-line bg-surface-1 p-4"><div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-subtle">{label}</div>
+  <div className="min-w-0 rounded-lg border border-line bg-surface-1 p-4"><div className="eyebrow text-fg-subtle">{label}</div>
     <div className={`mt-1 text-2xl font-semibold tabular-nums ${tone === "allow" ? "text-allow" : tone === "deny" ? "text-deny" : tone === "review" ? "text-review" : ""}`}>{value}</div>{hint && <div className="mt-0.5 text-xs text-fg-subtle">{hint}</div>}</div>);
 export const KV = ({ k, children }: { k: string; children: ReactNode }) => (<div className="flex justify-between gap-3 py-0.5 text-xs"><dt className="text-fg-subtle">{k}</dt><dd className="text-right text-fg-muted">{children}</dd></div>);
-export const Mono = ({ children }: { children: ReactNode }) => <code className="font-mono text-[12px] text-fg-muted">{children}</code>;
+export const Mono = ({ children }: { children: ReactNode }) => <code className="font-mono text-[12px] text-fg-muted break-all">{children}</code>;
 
-export function Button({ children, onClick, disabled, variant = "primary", type = "button", busy }: { children: ReactNode; onClick?: () => void; disabled?: boolean; variant?: "primary" | "secondary" | "ghost"; type?: "button" | "submit"; busy?: boolean }) {
-  const v = { primary: "bg-accent text-canvas hover:brightness-110 font-semibold", secondary: "border border-line-strong bg-surface-2 text-fg hover:bg-surface-3", ghost: "text-fg-muted hover:text-fg hover:bg-surface-2" }[variant];
-  return <button type={type} onClick={onClick} disabled={disabled || busy} aria-busy={busy} className={`inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${v}`}>{busy && <span aria-hidden className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />}{children}</button>;
+export function Button({ children, onClick, disabled, variant = "primary", type = "button", busy }: { children: ReactNode; onClick?: () => void; disabled?: boolean; variant?: "primary" | "secondary" | "ghost" | "approve" | "reject"; type?: "button" | "submit"; busy?: boolean }) {
+  const v = { primary: "bg-fg text-canvas hover:bg-white font-semibold", secondary: "border border-line-strong bg-surface-2 text-fg hover:bg-surface-3", ghost: "text-fg-muted hover:text-fg hover:bg-surface-2", approve: "bg-allow text-canvas hover:brightness-110 font-semibold", reject: "border border-deny/50 text-deny hover:bg-deny-soft" }[variant];
+  return <button type={type} onClick={onClick} disabled={disabled || busy} aria-busy={busy} className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${v}`}>{busy && <span aria-hidden className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />}{children}</button>;
 }
 export const BudgetBar = ({ consumed, cap, label }: { consumed: number; cap: number; label?: string }) => {
   const pct = cap ? Math.min(100, (consumed / cap) * 100) : 0;
@@ -111,6 +112,24 @@ export const Notice = ({ children, tone = "neutral" }: { children: ReactNode; to
 
 /* ---------- table ---------- */
 export const Table = ({ head, children, caption }: { head: string[]; children: ReactNode; caption?: string }) => (
-  <div className="overflow-x-auto rounded-md border border-line"><table className="w-full min-w-[640px] text-left text-xs">{caption && <caption className="sr-only">{caption}</caption>}
-    <thead className="bg-surface-2 text-[11px] uppercase tracking-wide text-fg-subtle"><tr>{head.map((h) => <th key={h} scope="col" className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
+  <div className="overflow-x-auto rounded-md border border-line" tabIndex={0} role="region" aria-label="Scrollable table"><table className="w-full min-w-[640px] text-left text-[13px]">{caption && <caption className="sr-only">{caption}</caption>}
+    <thead className="bg-surface-2 text-[11px] uppercase tracking-[0.08em] text-fg-subtle"><tr>{head.map((h) => <th key={h} scope="col" className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
     <tbody className="divide-y divide-line">{children}</tbody></table></div>);
+
+/* ---------- additions (Order 009) ---------- */
+export const Eyebrow = ({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "accent" | "subtle" }) => (
+  <div className={`eyebrow ${tone === "accent" ? "text-accent-fg" : tone === "subtle" ? "text-fg-subtle" : "text-fg-muted"}`}>{children}</div>);
+/** A horizontal strip of figures separated by hairlines: replaces a row of bordered cards. */
+export const Figures = ({ children, cols = 5 }: { children: ReactNode; cols?: 3 | 4 | 5 }) => (
+  <div className={`grid gap-px overflow-hidden rounded-lg border border-line bg-line ${cols === 3 ? "grid-cols-1 sm:grid-cols-3" : cols === 4 ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2 md:grid-cols-3 lg:grid-cols-5"}`}>{children}</div>);
+export const Figure = ({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "allow" | "deny" | "review" | "accent" }) => (
+  <div className="min-w-0 bg-surface-1 p-4"><div className="eyebrow text-fg-subtle">{label}</div>
+    <div className={`mt-1.5 text-2xl font-semibold tabular-nums tracking-tight ${tone === "allow" ? "text-allow" : tone === "deny" ? "text-deny" : tone === "review" ? "text-review" : tone === "accent" ? "text-accent-fg" : ""}`}>{value}</div>
+    {hint && <div className="mt-1 text-xs text-fg-subtle">{hint}</div>}</div>);
+/** Three-part authority bar: used (executed) / preserved (still available) of what was granted. */
+export const AuthorityBar = ({ granted, used }: { granted: number; used: number }) => {
+  const pct = granted ? Math.min(100, (used / granted) * 100) : 0;
+  return (<div role="img" aria-label={`Authority granted ${brl(granted)}, used ${brl(used)}, preserved ${brl(Math.max(granted - used, 0))}`}>
+    <div className="flex h-2 w-full overflow-hidden rounded-full bg-surface-3"><div className="h-full bg-allow" style={{ width: `${pct}%` }} /><div className="h-full bg-fg-muted/60" style={{ width: `${100 - pct}%` }} /></div>
+    <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-fg-muted"><span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-allow" />Used {brl(used)}</span><span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-fg-muted/60" />Preserved {brl(Math.max(granted - used, 0))}</span><span className="text-fg-subtle">of {brl(granted)} granted</span></div></div>);
+};

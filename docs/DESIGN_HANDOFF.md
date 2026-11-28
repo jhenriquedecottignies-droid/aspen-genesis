@@ -1,3 +1,5 @@
+> **Update (Order 009):** the identity Concept 04 ALPHA was approved and implemented; see `docs/BRAND_GUIDELINES.md` and `public/brand/`. This handoff is kept as the original brief.
+
 # Design handoff — where the official identity plugs in
 
 The official logo, symbol, palette, typography, iconography, favicon and product identities are being developed separately (founder + ChatGPT). **Nothing here is a proposed logo.** Placeholders are neutral.

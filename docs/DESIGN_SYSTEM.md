@@ -1,4 +1,7 @@
-# ASPEN design system v0.1 (working proposal — final palette and logo NOT approved)
+# ASPEN design system v1.0 (Concept 04 ALPHA identity, approved for FLIP 01)
+
+> Superseded in part by Order 009: the palette, logo and typography are now defined in `docs/BRAND_GUIDELINES.md` and `src/app/globals.css` (Obsidian/Graphite/Steel/Glacier + Trust Blue, ALLOW, DENY, REVIEW; Geist). The older sections below are kept for history; where they differ, BRAND_GUIDELINES.md prevails.
+
 
 Live reference page: `/design-system` (tokens, typography, indicators, buttons, identity card, budget bar, table, loading/empty/error states, accessibility notes).
 

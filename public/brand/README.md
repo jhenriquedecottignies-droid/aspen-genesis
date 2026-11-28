@@ -1,15 +1,10 @@
-# Official brand assets — drop zone
+# ASPEN brand assets (Concept 04 — ALPHA, approved for FLIP 01)
 
-Files to be delivered by the founder (+ ChatGPT). Nothing here is a proposed logo; the app uses neutral placeholders until these exist.
+Vectorized from the founder-approved artwork (`source/concept-04-alpha.png`). Do not redraw or recolor. Rules, measurements and clear space: `docs/BRAND_GUIDELINES.md`.
+No trademark availability or registration is claimed.
 
-| File (suggested name) | Purpose |
-|---|---|
-| `aspen-logo-horizontal.svg` | master brand, horizontal lockup |
-| `aspen-logo-vertical.svg` | master brand, vertical lockup |
-| `aspen-symbol.svg` | isolated symbol |
-| `aspen-mono-black.svg`, `aspen-mono-white.svg` | monochrome versions |
-| `aspen-on-light.svg`, `aspen-on-dark.svg` | versions for light and dark backgrounds |
-| `passport-*.svg`, `sentinel-*.svg`, `sandbox-*.svg`, `immune-*.svg`, `blackbox-*.svg` | product identities (only PASSPORT and SENTINEL are functional in the MVP) |
-| `src/app/favicon.ico` (+ optional `icon.*`, `apple-icon.*`) | favicon |
-
-Then wire them in `src/ui/brand.tsx` (`BrandMark`, `ASSET_SLOTS`), tokens in `src/app/globals.css`, fonts via `--font-sans` / `--font-mono`. See `docs/DESIGN_HANDOFF.md`.
+- `svg/aspen-{horizontal,vertical,symbol}-{positive,negative}.svg`: positive = Obsidian `#0B0D10` (on light); negative = White (on dark).
+- `png/…`: transparent PNG exports, application icons (512/1024) and the Open Graph image (1200×630).
+- `src/app/{favicon.ico,icon.png,apple-icon.png,opengraph-image.png}`: wired into Next.js.
+- In the UI: `src/ui/brand.tsx` (`BrandLockup`, `BrandMark`, `PRODUCTS`, `ASSET_PATHS`).
+- SANDBOX, IMMUNE and BLACKBOX have no identities or interfaces: roadmap only.

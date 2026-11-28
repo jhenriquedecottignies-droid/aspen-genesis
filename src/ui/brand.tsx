@@ -1,35 +1,41 @@
-"use client";
-import { Icon } from "./kit";
+import Image from "next/image";
 
 /**
- * BRAND HANDOFF POINT. Everything the official identity (logo, symbol, palette, typography, iconography, favicon, product identities)
- * must replace lives here, in src/app/globals.css (@theme tokens) and in public/ + src/app/icon files. The marks below are
- * NEUTRAL PLACEHOLDERS, not a proposed logo.
+ * ASPEN brand layer. Identity: Concept 04 "ALPHA" (approved for FLIP 01, Order 009). The symbol and wordmark are vectorized from the approved
+ * artwork and live in /public/brand (svg, png, source). Never redraw, recolor beyond the monochrome versions, or add effects: docs/BRAND_GUIDELINES.md.
+ * Brand identity approved for FLIP 01 only. No trademark availability or registration is claimed.
  */
-export const BRAND = { name: "ASPEN", edition: "Genesis", tagline: "Trust Infrastructure for Autonomous Intelligence", motto: "Build autonomy. Preserve control." } as const;
+export const BRAND = { name: "ASPEN", edition: "Genesis", descriptor: "The Trust Infrastructure for Autonomous Intelligence", pillars: "Autonomy · Governance · Trust", motto: "Build autonomy. Preserve control." } as const;
 
-/** Brand architecture: ASPEN is the Master Brand; five endorsed products. Names are fixed by the founder. */
-export const MASTER_BRAND = { id: "aspen", name: "ASPEN" } as const;
+/** Brand architecture: ASPEN is the Master Brand; the five products share its identity (no independent brands). Names are fixed by the founder. */
+export const MASTER_BRAND = { id: "aspen", name: "ASPEN", role: "Master Brand" } as const;
 /**
- * Only PASSPORT and SENTINEL are functional in the MVP. The others belong to the future strategic vision and must NOT get
- * invented interfaces: `functional: false` products are never rendered as product screens.
- * `accent` is a CSS-variable slot so each product can receive its own identity later.
+ * Only PASSPORT and SENTINEL are functional in this version. SANDBOX, IMMUNE and BLACKBOX belong to the future strategic vision:
+ * `functional: false` products are never rendered as product screens or fake interfaces.
  */
 export const PRODUCTS = [
-  { id: "passport", name: "PASSPORT", displayName: "ASPEN PASSPORT", role: "Identity and delegated authority", accent: "var(--color-accent)", functional: true },
-  { id: "sentinel", name: "SENTINEL", displayName: "ASPEN SENTINEL", role: "Execution firewall (ALLOW / DENY / REVIEW)", accent: "var(--color-accent)", functional: true },
-  { id: "sandbox", name: "SANDBOX", displayName: "ASPEN SANDBOX", role: "Test consequences before production", accent: "var(--color-accent)", functional: false },
-  { id: "immune", name: "IMMUNE", displayName: "ASPEN IMMUNE", role: "Runtime detection and containment", accent: "var(--color-accent)", functional: false },
-  { id: "blackbox", name: "BLACKBOX", displayName: "ASPEN BLACKBOX", role: "Evidence and forensic reconstruction", accent: "var(--color-accent)", functional: false },
+  { id: "passport", name: "PASSPORT", displayName: "ASPEN PASSPORT", role: "Identity & Authority", functional: true },
+  { id: "sentinel", name: "SENTINEL", displayName: "ASPEN SENTINEL", role: "Runtime Authorization", functional: true },
+  { id: "sandbox", name: "SANDBOX", displayName: "ASPEN SANDBOX", role: "Simulation & Testing", functional: false },
+  { id: "immune", name: "IMMUNE", displayName: "ASPEN IMMUNE", role: "Detection & Containment", functional: false },
+  { id: "blackbox", name: "BLACKBOX", displayName: "ASPEN BLACKBOX", role: "Evidence & Forensics", functional: false },
 ] as const;
 
-/** Where the official brand files will be dropped (all null today = neutral placeholders are used). Served from /public/brand/. */
-export const ASSET_SLOTS = {
-  logoHorizontal: null, logoVertical: null, symbol: null, favicon: "src/app/favicon.ico (replace file)",
-  monochrome: null, onLight: null, onDark: null, productSymbols: { passport: null, sentinel: null, sandbox: null, immune: null, blackbox: null },
+export const ASSET_PATHS = {
+  horizontal: { positive: "/brand/svg/aspen-horizontal-positive.svg", negative: "/brand/svg/aspen-horizontal-negative.svg" },
+  vertical: { positive: "/brand/svg/aspen-vertical-positive.svg", negative: "/brand/svg/aspen-vertical-negative.svg" },
+  symbol: { positive: "/brand/svg/aspen-symbol-positive.svg", negative: "/brand/svg/aspen-symbol-negative.svg" },
 } as const;
 
-/** Placeholder symbol. Replace the body with the official symbol (SVG) — keep the 28×28 footprint and the aria-hidden. */
-export function BrandMark() {
-  return <span aria-hidden className="grid h-7 w-7 place-items-center rounded-md border border-accent/50 bg-accent-soft text-accent"><Icon.shield /></span>;
+/** The approved symbol, inline, filled with currentColor (monochrome). Aspect ratio of the artwork: 0 0 212.36 156.62. */
+export function BrandMark({ size = 28, className = "" }: { size?: number; className?: string }) {
+  const [, , w, h] = "0 0 212.36 156.62".split(" ").map(Number);
+  return (
+    <svg aria-hidden viewBox="0 0 212.36 156.62" width={(size * w) / h} height={size} className={className} fill="currentColor" fillRule="evenodd" focusable="false"><path d="M86.3 0 L124.56 0 L212.36 156.62 L163.32 156.62 L104.09 50.67 L45.94 156.5 L0 156.5ZM80.86 124.38 L127.6 124.38 L145.44 156.46 L63.18 156.59Z" /></svg>
+  );
+}
+
+/** Horizontal lockup (symbol + wordmark), negative (light on dark) by default since dark mode is the primary experience. */
+export function BrandLockup({ height = 22, tone = "negative" }: { height?: number; tone?: "positive" | "negative" }) {
+  return <Image src={ASSET_PATHS.horizontal[tone]} alt="ASPEN" width={Math.round(height * 4.375)} height={height} priority unoptimized />;
 }

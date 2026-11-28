@@ -1,14 +1,16 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Button, Icon } from "./kit";
+import { Button } from "./kit";
 import { useSession } from "./session";
 import { useRouter } from "next/navigation";
+import { BRAND, BrandLockup } from "./brand";
 
 const STEPS = [
-  { title: "What is ASPEN?", body: "ASPEN is trust infrastructure for autonomous AI agents: every action an agent takes has an identity, an authorization and an accountable history." },
-  { title: "The problem", body: "Agents that can spend money or call tools are usually protected by per-request limits. Three agents can each stay under the limit and still, together, spend far more than the owner ever authorized — and delegation can quietly widen what an agent is allowed to do." },
-  { title: "PASSPORT + SENTINEL", body: "PASSPORT issues signed mandates and only lets authority shrink as it is delegated. SENTINEL sits at the Digital Trust Border: it checks every request — identity, signature, scope, limits and one shared, atomic budget for the whole delegation chain — and answers ALLOW, DENY or REVIEW before anything executes. Payments here are simulated." },
-  { title: "See it in one click", body: "Three agents race, at the same time, to pay R$ 4,000 each against one R$ 10,000 authority. Two succeed; the third is blocked because the shared budget is gone. No LLM and no cost involved." },
+  { eyebrow: "ASPEN", title: BRAND.descriptor, body: "ASPEN gives every autonomous AI agent an identity, a limit and an accountable record, so autonomy can scale without losing control.", pillars: true },
+  { eyebrow: "The problem", title: "Agents can each stay under the limit and still overspend together.", body: "Per-request limits do not see the whole picture. Three agents can each pay under their cap and, together, exceed what the owner ever authorized. Delegation can also quietly widen an agent's permissions." },
+  { eyebrow: "ASPEN PASSPORT · Identity & Authority", title: "Authority that can only shrink.", body: "PASSPORT gives each agent a signed credential and a mandate. When an agent delegates, the child can never hold more than its parent: scope, limit, budget and expiry." },
+  { eyebrow: "ASPEN SENTINEL · Runtime Authorization", title: "Every action is decided before it executes.", body: "SENTINEL sits at the Digital Trust Border. It checks identity, signature, scope, limits and one atomic budget for the whole chain, then answers ALLOW, DENY or REVIEW. Payments here are simulated." },
+  { eyebrow: "Start", title: "See it in one click.", body: "Three agents race to pay R$ 4,000 each against a single R$ 10,000 authority. Two succeed; the third is blocked. No LLM, no cost." },
 ];
 export function Onboarding({ onClose }: { onClose: () => void }) {
   const [i, setI] = useState(0); const { runScenario, busy } = useSession(); const router = useRouter(); const ref = useRef<HTMLDivElement>(null);
@@ -30,12 +32,16 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
   const s = STEPS[i]; const last = i === STEPS.length - 1;
   const go = async () => { await runScenario(5); onClose(); router.push("/"); };
   return (
-    <div className="fixed inset-0 z-40 grid place-items-center bg-canvas/80 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="ob-title">
-      <div ref={ref} tabIndex={-1} className="w-full max-w-lg rounded-lg border border-line-strong bg-surface-1 p-6 shadow-2xl outline-none">
-        <div className="mb-3 flex items-center gap-2 text-[11px] uppercase tracking-[0.1em] text-accent"><Icon.shield />Step {i + 1} of {STEPS.length}</div>
-        <h2 id="ob-title" className="text-xl font-semibold">{s.title}</h2><p className="mt-2 text-sm leading-relaxed text-fg-muted">{s.body}</p>
-        <div className="mt-6 flex items-center justify-between">
-          <div className="flex gap-1.5" aria-hidden>{STEPS.map((_, k) => <span key={k} className={`h-1.5 w-6 rounded-full ${k === i ? "bg-accent" : "bg-surface-3"}`} />)}</div>
+    <div className="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-canvas/90 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="ob-title">
+      <div ref={ref} tabIndex={-1} className="my-auto w-full max-w-xl rounded-lg border border-line-strong bg-surface-1 p-6 outline-none md:p-8">
+        <div className="mb-8 flex items-center justify-between"><BrandLockup height={20} /><span className="text-[11px] tabular-nums text-fg-subtle">{i + 1} / {STEPS.length}</span></div>
+        <div className="eyebrow text-accent-fg">{s.eyebrow}</div>
+        <h2 id="ob-title" className="mt-2 text-xl font-semibold leading-snug tracking-tight md:text-2xl">{s.title}</h2>
+        <p className="mt-3 text-sm leading-relaxed text-fg-muted">{s.body}</p>
+        {s.pillars && <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-subtle"><span className="eyebrow">{BRAND.pillars.replaceAll(" · ", "  ·  ")}</span></div>}
+        {last && <div className="mt-5 flex items-center gap-3"><span className="rule-accent" /><span className="text-sm text-fg">{BRAND.motto}</span></div>}
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex gap-1.5" aria-hidden>{STEPS.map((_, k) => <span key={k} className={`h-1 w-6 rounded-full ${k === i ? "bg-accent" : "bg-surface-3"}`} />)}</div>
           <div className="flex gap-2">
             <Button variant="ghost" onClick={onClose}>Skip</Button>
             {i > 0 && <Button variant="secondary" onClick={() => setI(i - 1)}>Back</Button>}

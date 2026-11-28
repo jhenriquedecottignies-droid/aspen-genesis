@@ -1,35 +1,43 @@
 @import "tailwindcss";
 
-/* ASPEN Genesis design tokens (v0.1 — palette and logo are NOT final; pending founder approval, Q-27). */
+/*
+ * ASPEN design tokens: Concept 04 "ALPHA" identity, approved for FLIP 01 (Order 009).
+ * Brand palette: Obsidian #0B0D10 · Graphite #171C23 · Steel #A3AFBF · Glacier #F4F6F8 · White #FFFFFF.
+ * Functional colors only in the interface (never in the logo): Trust Blue #3978F6 · ALLOW #32C48D · DENY #E85D68 · REVIEW #E7B34E.
+ * Dark mode is the primary experience. See docs/BRAND_GUIDELINES.md.
+ */
 @theme {
-  --color-canvas: #07090c;       /* mineral black */
-  --color-surface-1: #0c1014;    /* graphite 1 */
-  --color-surface-2: #11161b;
-  --color-surface-3: #171d23;
-  --color-line: #1f272e;         /* hairline borders */
-  --color-line-strong: #2c3640;
-  --color-fg: #e9eef2;
-  --color-fg-muted: #a3afba;
-  --color-fg-subtle: #7b8793;
-  --color-accent: #4c8dff;       /* technology blue (controlled use) */
-  --color-accent-soft: #11213d;
-  --color-allow: #3ddc97;        /* authorization / execution */
-  --color-allow-soft: #0f2a20;
-  --color-deny: #ff6b6b;         /* block */
-  --color-deny-soft: #2e1315;
-  --color-review: #ffb454;       /* review */
-  --color-review-soft: #2e2210;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  --radius-sm: 4px;
+  --color-canvas: #0b0d10;        /* Obsidian */
+  --color-surface-1: #11151a;     /* between Obsidian and Graphite */
+  --color-surface-2: #171c23;     /* Graphite */
+  --color-surface-3: #1f262f;
+  --color-line: #232b34;          /* hairline */
+  --color-line-strong: #343f4b;
+  --color-fg: #f4f6f8;            /* Glacier */
+  --color-fg-muted: #a3afbf;      /* Steel */
+  --color-fg-subtle: #8591a1;     /* tertiary text, >= 5:1 on Obsidian and Graphite */
+  --color-accent: #3978f6;        /* Trust Blue: fills, borders, focus, active state */
+  --color-accent-fg: #6c9bf8;     /* Trust Blue tuned for small text on dark (>= 4.5:1) */
+  --color-accent-soft: #111a2c;
+  --color-allow: #32c48d;
+  --color-allow-soft: #0f231f;
+  --color-deny: #e85d68;
+  --color-deny-soft: #26171b;
+  --color-review: #e7b34e;
+  --color-review-soft: #252117;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --radius-sm: 3px;
   --radius-md: 6px;
-  --radius-lg: 10px;
+  --radius-lg: 8px;
 }
 
 html { color-scheme: dark; }
-body { background: var(--color-canvas); color: var(--color-fg); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
-:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 4px; }
-::selection { background: var(--color-accent-soft); }
+body { background: var(--color-canvas); color: var(--color-fg); font-family: var(--font-sans); font-size: 14px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--color-accent-fg); outline-offset: 2px; border-radius: 4px; }
+::selection { background: var(--color-accent); color: #fff; }
+.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+.rule-accent { height: 2px; width: 28px; background: var(--color-accent); }
 @keyframes shimmer { 0% { opacity: .45 } 50% { opacity: .9 } 100% { opacity: .45 } }
 .skeleton { background: var(--color-surface-3); border-radius: var(--radius-md); animation: shimmer 1.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } * { scroll-behavior: auto !important; } }
