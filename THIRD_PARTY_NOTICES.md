@@ -14,3 +14,5 @@ ASPEN Genesis uses the following direct dependencies, each under its own license
 | @ai-sdk/openai | 4.0.125 | Apache-2.0 |
 
 Dev-only (not distributed): vitest, fast-check, tsx, typescript, tailwindcss, eslint.
+
+Note: `ai` and `@ai-sdk/openai` are installed but not imported by the code (the LLM loop calls the OpenAI REST endpoint directly). Transitive dependency licenses have not been audited. Fonts: system stack only. Icons: inline SVG written for this project. The application scaffold came from `create-next-app` (public template).
