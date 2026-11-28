@@ -9,7 +9,7 @@
 | Branches | `main` = `f6cae3a` (old production); `dev-order-006`, `dev-order-009` (`db7068b`, **deployed**), `dev-order-011a` (privacy RC, **not deployed**). `main` **is an ancestor** of `dev-order-011a`, so a fast-forward merge is possible; **no merge was done** |
 | What is evaluated | Regulation 7.1: the state of the **last commit pushed to GitHub** before 30/11 23h59 (BRT). The default branch must therefore contain the final version |
 | README, `.env.example`, `.gitignore` | ready; `.env.example` was untracked before Order 010 (fixed) and now allows `ASPEN_IP_HMAC_SECRET` |
-| Reproducible install | verified by a clean clone (see §3) |
+| Reproducible install | verified by a clean clone: install, migrate, typecheck, build, 71 tests green without an OpenAI key (§3.1) |
 | Secrets | pattern and literal-value scans of the **whole history** and of the working tree: **0 hits** (2026-11-28). Re-run on the final commit |
 | Backups / dumps / audit harness | not tracked (`*.dump`, `/public/_audit/`, `.env*` ignored); backups live only in `~/aspen-backups/` |
 | Third-party notices | `THIRD_PARTY_NOTICES.md`, `docs/DEPENDENCY_INVENTORY.md`, `licenses/Geist-OFL-1.1.txt` |
@@ -30,7 +30,14 @@
 **Never publish:** the Obsidian vault, strategy/blueprint documents, evidence folders with session ids, any `.env*`, backups, commercial plans.
 
 ## 3. Clean-clone reproducibility test
-Run on 2026-11-28 from a fresh `git clone` of branch `dev-order-011a` into a temporary directory, with an empty Postgres database, **no OpenAI key**: results are recorded in `docs/REPOSITORY_PUBLICATION_PLAN.md` §3.1 below (filled when the run finished).
+### 3.1 Result (2026-11-28, commit `dc69161`)
+Procedure: fresh `git clone` of the local repository into a temporary directory, branch `dev-order-011a`, an **empty** Postgres database, **no OpenAI key**, random `ASPEN_CRED_SECRET`, no `.env.local`:
+1. `pnpm install --frozen-lockfile`: OK (14 s with a warm store).
+2. `pnpm migrate`: migrations applied.
+3. `npx tsc --noEmit`: clean. `pnpm build`: exit 0, "Compiled successfully".
+4. `vitest run`: **71 passed, 8 skipped (the real-LLM tests), 0 failed** (79 tests).
+**Finding fixed during the test:** the first attempt failed 3 HTTP-route tests because the test client used `TEST_DATABASE_URL` (default: the local docker database) while the route handlers used `DATABASE_URL`, so a reader who set only `DATABASE_URL` got two different databases. `tests/helpers.ts` now overwrites `DATABASE_URL` with the test URL, so both always agree and the suite can never touch another database; README and `.env.example` document `TEST_DATABASE_URL`.
+**Limits:** the test ran on the author's machine (macOS, Node 24, pnpm 11) with a warm package cache; it did not test other operating systems or a cold network.
 
 ## 4. What to decide about the internal documents already committed
 Files in §2 marked internal that are **already in the history** (`PROMOTION_PLAN`, `DESIGN_HANDOFF`, `IP_ASSET_INVENTORY`, `REGULATION_AND_TERMS_REVIEW`, `LICENSE_V0.4_COMPARISON`, `PITCH_TECHNICAL_FACTS`, `LICENSE-DRAFT-v0.4`, and in this branch also the new drafts and the matrix) cannot be unpublished by deleting them later. Options for the founder:
