@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { SessionProvider, useSession } from "./session";
-import { Button, ErrorNotice } from "./kit";
+import { Button, ErrorNotice, Notice } from "./kit";
 import { Onboarding } from "./onboarding";
 import { BRAND, BrandMark } from "./brand";
 
@@ -13,7 +13,7 @@ const NAV = [
 ];
 
 function Shell({ children }: { children: ReactNode }) {
-  const path = usePathname(); const { run, error, clearError, newSession } = useSession();
+  const path = usePathname(); const { run, error, clearError, newSession, notice, clearNotice } = useSession();
   const [guide, setGuide] = useState(false);
   useEffect(() => { if (!localStorage.getItem("aspen_onboarded")) setGuide(true); }, []);
   const close = () => { localStorage.setItem("aspen_onboarded", "1"); setGuide(false); };
@@ -36,6 +36,7 @@ function Shell({ children }: { children: ReactNode }) {
           <div className="flex gap-2"><Button variant="ghost" onClick={() => setGuide(true)}>Guide</Button><Button variant="secondary" onClick={() => void newSession()}>New session</Button></div>
         </div>
         <main id="main" className="mx-auto max-w-6xl px-4 py-6 md:px-8">
+          {notice && <div className="mb-4 flex items-start justify-between gap-3" role="status"><Notice tone="review">{notice}</Notice><Button variant="ghost" onClick={clearNotice}>Dismiss</Button></div>}
           {error && <div className="mb-4" onClick={clearError}><ErrorNotice>{error}</ErrorNotice></div>}
           {children}
         </main>

@@ -22,7 +22,7 @@ export type FlowResult = { mission: string; label: string; modes: { procurement:
 export type FlowResponse = { scenario?: number; title?: string; expectation?: string; as_expected?: boolean; result: FlowResult };
 
 type Ctx = {
-  run: string | null; state: State | null; error: string | null; loading: boolean; busy: string | null;
+  run: string | null; state: State | null; error: string | null; loading: boolean; busy: string | null; notice: string | null; clearNotice: () => void;
   lastScenario: { n: number; steps: Step[] } | null; lastFlow: FlowResponse | null; lastAgent: unknown | null;
   newSession: () => Promise<void>; refresh: () => Promise<void>; clearError: () => void;
   decideReview: (id: string, digest: string, decision: "approve" | "reject") => Promise<ReviewResp | null>;
@@ -39,6 +39,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [lastScenario, setLastScenario] = useState<Ctx["lastScenario"]>(null);
   const [lastFlow, setLastFlow] = useState<FlowResponse | null>(null);
   const started = useRef(false);
@@ -55,7 +56,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     if (!run) return;
     const r = await fetch(`/api/v1/sessions/${run}`);
-    if (r.status === 404) { localStorage.removeItem("aspen_run"); await newSession(); return; }
+    if (r.status === 404) { localStorage.removeItem("aspen_run"); setNotice("Your previous session expired or was deleted (sessions are removed after 24 h). A new isolated session was started; earlier results are no longer available."); await newSession(); return; }
     if (r.ok) { setState(await r.json()); setLoading(false); }
   }, [run, newSession]);
   useEffect(() => {
@@ -86,5 +87,5 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const runFlow = useCallback(async (n: number) => { const j = await call<FlowResponse>("f" + n, `flows/${n}`); if (j) setLastFlow(j); return j; }, [call]);
   const runMission = useCallback(async (mission: string) => { const j = await call<FlowResponse>("mission", "mission", { mission }); if (j) setLastFlow(j); return j; }, [call]);
 
-  return <SessionCtx.Provider value={{ run, state, error, loading, busy, lastScenario, lastFlow, lastAgent: null, newSession, refresh, clearError: () => setError(null), decideReview, runScenario, runFlow, runMission }}>{children}</SessionCtx.Provider>;
+  return <SessionCtx.Provider value={{ run, state, error, loading, busy, notice, clearNotice: () => setNotice(null), lastScenario, lastFlow, lastAgent: null, newSession, refresh, clearError: () => setError(null), decideReview, runScenario, runFlow, runMission }}>{children}</SessionCtx.Provider>;
 }

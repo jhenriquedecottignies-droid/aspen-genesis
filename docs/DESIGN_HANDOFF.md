@@ -14,3 +14,6 @@ The official logo, symbol, palette, typography, iconography, favicon and product
 | Component styling | `src/ui/kit.tsx` | all components consume tokens |
 
 Rule to keep: state colors always paired with icon + text; minimum text 11 px; contrast measured ≥ 4.5:1 for normal text (0 failures on ~1,250 text nodes at 4 viewports, 2026-11-27).
+
+## Brand architecture (Order 008)
+**ASPEN — Master Brand**, endorsing **ASPEN PASSPORT, ASPEN SENTINEL, ASPEN SANDBOX, ASPEN IMMUNE, ASPEN BLACKBOX** (`MASTER_BRAND`, `PRODUCTS` in `src/ui/brand.tsx`). Only **PASSPORT and SENTINEL are functional** in this MVP (`functional: true`); the other three belong to the strategic vision and have **no invented interfaces**. Asset drop zone: `public/brand/README.md` (horizontal/vertical logo, symbol, favicon, monochrome, light/dark versions, product identities).
