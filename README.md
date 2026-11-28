@@ -5,7 +5,7 @@
 - **PASSPORT** — identity and authority for AI agents: signed *mandates* (JWS, Ed25519) that can only **shrink** when delegated.
 - **SENTINEL** — an execution firewall: every action an agent proposes is decided **ALLOW / DENY / REVIEW before anything executes**.
 
-> Hack Brasil 2026 · Track 06 (Cybersecurity). Live demo: https://aspen-genesis.vercel.app (no login). Payments are **simulated**: no real money moves.
+> Hack Brasil 2026 · Cybersecurity track. Live demo: https://aspen-genesis.vercel.app (no login). Payments are **simulated**: no real money moves.
 
 ## The problem
 
@@ -64,10 +64,25 @@ Passing tests are evidence, not a guarantee. Known limits, stated plainly:
 - The evidence trail is **hash-chained to detect edits within the trust model**, not an absolutely immutable ledger: truncation or a recomputed rewrite by someone with database write access would not be detected.
 - Demo human authority = the session holder; agent credentials are bearer secrets (no proof-of-possession); no strong approver authentication.
 - The public session id is a capability (64 random bits). No load/DoS testing, no external penetration test, no formal verification. Not tested with screen readers or real mobile devices.
-- Sessions are isolated by `run_id`, rate-limited, and deleted after 24 h.
+- Sessions are isolated by `run_id`, rate-limited, and removed by a daily cleanup job: sessions older than 24 h are deleted, so a session can live up to ~48 h (see [`docs/PRIVACY_NOTE.md`](docs/PRIVACY_NOTE.md)).
 
 ## License and notices
 
-Proprietary, **source-available for evaluation**: see [`LICENSE-DRAFT.md`](LICENSE-DRAFT.md) (to be published as `LICENSE` once approved) and [`docs/LICENSE-COMPLIANCE.md`](docs/LICENSE-COMPLIANCE.md). Third-party components keep their own licenses: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+Proprietary, **source-available for evaluation**: see [`LICENSE-DRAFT.md`](LICENSE-DRAFT.md) (v0.3) and [`LICENSE-DRAFT-v0.4.md`](LICENSE-DRAFT-v0.4.md) are **drafts pending the owner's approval and legal review**, not yet the final `LICENSE`. Compliance notes: [`docs/LICENSE-COMPLIANCE.md`](docs/LICENSE-COMPLIANCE.md), [`docs/REGULATION_AND_TERMS_REVIEW.md`](docs/REGULATION_AND_TERMS_REVIEW.md), [`docs/IP_ASSET_INVENTORY.md`](docs/IP_ASSET_INVENTORY.md). Ownership of the code and the logo is **not yet confirmed**. Third-party components keep their own licenses: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 Built during Hack Brasil 2026 in a repository created after the opening session, with no pre-event non-public code. Developed with AI assistance (Claude Code), which the regulation permits.
+
+## Documentation
+
+| Topic | File |
+|---|---|
+| Engineering report (architecture, crypto chain, concurrency, threat table, tests, limits, latencies, costs) | [`docs/ENGINEERING_REPORT.md`](docs/ENGINEERING_REPORT.md) |
+| Test traceability | [`docs/TEST_MATRIX.md`](docs/TEST_MATRIX.md) |
+| Technical facts for the pitch (implemented / tested / deployed / roadmap / hypothesis) | [`docs/PITCH_TECHNICAL_FACTS.md`](docs/PITCH_TECHNICAL_FACTS.md) |
+| Brand guidelines (Concept 04 ALPHA, FLIP 01) | [`docs/BRAND_GUIDELINES.md`](docs/BRAND_GUIDELINES.md) |
+| Privacy note for the demo | [`docs/PRIVACY_NOTE.md`](docs/PRIVACY_NOTE.md) |
+| Dependencies and third-party notices | [`docs/DEPENDENCY_INVENTORY.md`](docs/DEPENDENCY_INVENTORY.md), [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) |
+
+## Requirements
+
+Node.js 22+ (developed on 24), pnpm 11 (`packageManager` field), Docker (or any Postgres 16+). An OpenAI API key is **optional**: without it the real-LLM tests are skipped and the LLM flows fall back to deterministic agents, always labeled.
