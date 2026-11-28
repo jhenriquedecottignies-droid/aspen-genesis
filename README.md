@@ -39,7 +39,7 @@ docker run -d --name aspen-pg -e POSTGRES_PASSWORD=aspen_local -e POSTGRES_DB=as
 cp .env.example .env.local   # fill what you need
 pnpm migrate                 # applies db/migrations
 pnpm dev                     # http://localhost:3000
-pnpm test                    # full suite (real-LLM tests run only if OPENAI_API_KEY is set)
+pnpm test                    # full suite; uses TEST_DATABASE_URL (default: the docker Postgres above); real-LLM tests run only if OPENAI_API_KEY is set
 ```
 
 Tests: see [`docs/TEST_MATRIX.md`](docs/TEST_MATRIX.md) (T01–T26 traceability). External smoke test: `node scripts/smoke.mjs <url>`.

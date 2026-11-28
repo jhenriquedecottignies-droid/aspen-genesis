@@ -1,4 +1,4 @@
-# ASPEN — technical facts for the pitch (Order 010 → input for Order 011)
+# ASPEN — technical facts for the pitch (Order 010, updated in Order 011-A)
 
 **Purpose:** a factual base for the commercial narrative, which the founder will write with ChatGPT. Nothing here is market data, traction, customers, revenue or a competitive claim beyond what was verified. Status tags: **IMPLEMENTED** (exists in code) · **TESTED** (covered by tests/validation) · **DEPLOYED** (available in production) · **ROADMAP** (future) · **HYPOTHESIS** (not validated). Versions: production runs commit `db7068b` (ALPHA identity) at https://aspen-genesis.vercel.app since 2026-11-28; engines unchanged since `910665c`.
 Honesty rules for the pitch: payments are **simulated**; self-audit is **not** independent audit; prompt injection is **not** eliminated; the evidence trail is tamper-**evident**, not immutable; no security-efficacy percentages exist.
@@ -64,3 +64,34 @@ Proof-of-possession and external identity; strong approver authentication and se
 
 ## 11. What does NOT exist (do not invent)
 No customers, revenue, traction, market sizing, pricing, partnerships or independent validation exist in this repository or its evidence.
+
+
+---
+# Order 011-A update (2026-11-28) — verifiable facts only
+
+## A. Effective production state
+- **Production:** https://aspen-genesis.vercel.app serves commit **`db7068b`** (ALPHA identity), deployed 2026-11-28; engines unchanged since `910665c`. External validation of that deployment: **35/35** (2026-11-28).
+- **Privacy release candidate `1a6754b`** (branch `dev-order-011a`): **IMPLEMENTED · TESTED (local 79/79; 35/35 end-to-end against the local build) · NOT DEPLOYED** (awaiting founder authorization). It changes only privacy items: retention wording ("records deleted within ~48 h"), a `/privacy` page, a warning on the custom-mission box (text goes to OpenAI), an HMAC-keyed pseudonym for the rate-limit key, and no longer storing the network pseudonym with the session. No migration; no change to PASSPORT, SENTINEL, executor or data model.
+- Repository: local only, **not published**; license and ownership **not approved/confirmed**.
+
+## B. Demonstrations re-run in clean sessions on production (sequentially, 2026-11-28)
+| Demo | Result | Time |
+|---|---|---|
+| B (fixtures) | ALLOW, ALLOW, DENY (BUDGET_EXCEEDED); 2 executions, R$ 8,000 executed, R$ 2,000 preserved | 1.17 s |
+| C (fixture) | DENY ×3 (TOOL_NOT_ALLOWED, RECIPIENT_NOT_ALLOWED, PER_TX_LIMIT_EXCEEDED); executions 0 → 0 | 1.05 s |
+| A (real LLM agents) | delegation ALLOW; R$ 2,000 ALLOW, executed (simulated); 5 LLM calls, est. US$ 0.00075 | 8.82 s |
+Recording instructions: `docs/DEMO_RECORDING_GUIDE.md`.
+
+## C. Corrections and cautions about differentiation (from the competitive evidence, partial)
+`docs/COMPETITIVE_EVIDENCE_MATRIX.md` (sources, dates, confidence). Facts relevant to wording:
+- **Attenuated delegation with signed tokens is documented elsewhere** (Biscuit; IETF individual draft "Attenuating Authorization Tokens for Agentic Delegation Chains", version 02, 26 Oct 2026, not an adopted standard): it is **not** a novelty of ASPEN as a concept. In ASPEN, attenuation is enforced online by PASSPORT and combined with the shared budget below.
+- **Deterministic runtime authorization at a gateway is documented** (for example AWS Bedrock AgentCore Policy with Cedar; OPA as an engine): not a differentiator on its own.
+- **A budget shared across agents with explicit atomic enforcement was NOT FOUND in the sources reviewed on 2026-11-28** (AgentCore documents session-scoped running-total conditions; its sub-pages were not read; the IETF draft excludes stateful budgets). **NOT FOUND does not mean it does not exist.** Do not claim uniqueness; use "not found in the sources we reviewed".
+- Human approval bound to the exact parameters was NOT FOUND in the core documentation reviewed.
+- ASPEN has **no** cross-organization trust, identity federation, simulation of exposure (Digital Risk Twin) or detection capability: ROADMAP/HYPOTHESIS only (`Strategic Innovation Backlog V2`, vault).
+
+## D. Status of tests (counts as of this update)
+Regression **79/79** on the privacy RC (76 + 3 privacy tests; 68 + 3 without an OpenAI key, with the real-LLM tests skipped); clean-clone reproduction recorded in `docs/REPOSITORY_PUBLICATION_PLAN.md`. UI audit on the new pages: 0 contrast failures, no overflow at 1440 and 390 px.
+
+## E. Still not in this document, by rule
+No customers, revenue, traction, TAM, market sizing, pricing, partnerships, independent validation, security-efficacy percentages or commercial script.

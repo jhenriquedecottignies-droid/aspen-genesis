@@ -35,3 +35,39 @@
 
 ## 3. O que a licença deve (e não deve) dizer
 A minuta v0.4 licencia "na medida dos direitos do Titular", identifica o Titular como *indicado, sujeito à confirmação* e declara os elementos de marca como *reivindicados*, não como titularidade confirmada. Ver `LICENSE-DRAFT-v0.4.md` e `docs/LICENSE_V0.4_COMPARISON.md`.
+
+
+---
+# Atualização Order 011-A (2026-11-28): fontes jurídicas e consolidação
+**Origem do código: CONFIRMADA pelo fundador** (28/11/2026): não houve contribuição humana externa nem reutilização de código privado anterior ao evento. **Isso confirma a origem; NÃO confirma a titularidade jurídica.** Titularidade continua **PENDING**; Antonio R Decottignies Netto continua *titular indicado*.
+
+## 1. Fontes oficiais brasileiras lidas (texto no Planalto, 2026-11-28; páginas marcadas "não substitui o DOU")
+**Lei 9.610/1998 (direitos autorais)** (https://www.planalto.gov.br/ccivil_03/leis/l9610.htm; texto consolidado com alterações da Lei 12.853/2013)
+- **Art. 7º:** protegem-se "as criações do espírito" expressas em qualquer suporte; a lista inclui os "programas de computador" (inc. XII).
+- **Art. 11:** "Autor é a pessoa física criadora de obra literária, artística ou científica." Parágrafo único: a proteção ao autor "poderá aplicar-se às pessoas jurídicas nos casos previstos nesta Lei".
+- **Art. 13:** presume-se autor, "não havendo prova em contrário", quem tem seu nome indicado ou anunciado na utilização da obra.
+- **Art. 22:** "Pertencem ao autor os direitos morais e patrimoniais sobre a obra que criou." **Art. 29:** depende de autorização prévia e expressa do autor a utilização da obra por quaisquer modalidades.
+**Lei 9.609/1998 (programas de computador)** (https://www.planalto.gov.br/ccivil_03/leis/l9609.htm)
+- **Art. 2º:** o regime é o das **obras literárias** da legislação de direitos autorais; **§1º** direitos morais só quanto à paternidade e a alterações que prejudiquem honra/reputação; **§2º** tutela por **50 anos** a partir de 1º de janeiro do ano seguinte à publicação ou, sem publicação, à criação.
+- **Art. 4º:** salvo estipulação em contrário, pertencem ao empregador/contratante os direitos sobre programa desenvolvido no vínculo; **§2º** ao empregado os programas sem relação com o vínculo. (**Não se aplica** ao caso: não há vínculo identificado; o fundador é pessoa física solo.)
+**O que as fontes oficiais lidas dizem e não dizem:** a lei exige **autor pessoa física** e protege "criações do espírito"; **não trata expressamente de obras geradas por IA** nos artigos lidos. Pesquisa de apoio (resultados de busca, **não** fontes oficiais): análises acadêmicas e matérias da imprensa jurídica apontam **lacuna normativa** e **ausência de jurisprudência brasileira consolidada** encontrada nessa pesquisa; o **PL 2.338/2023** (marco de IA), aprovado no Senado, estava, segundo a Agência Brasil de 3/8/2026 (busca), **em comissão especial da Câmara**, sem decisão sobre a titularidade de obras geradas por IA que tenha sido confirmada aqui. **Nada disso foi verificado em fonte oficial; requer parecer.** Há também orientações do INPI sobre IA e registro de software no gov.br (**não lidas**).
+
+## 2. Termos das ferramentas usadas (contrato ≠ proteção autoral)
+- **OpenAI** (ChatGPT, usado pelo fundador para a identidade visual e estratégia): nos termos de uso públicos (versões EEA/UK em resultados de busca), "to the extent permitted by applicable law", o usuário é dono do *output* e a OpenAI **cede** seus direitos "**if any**"; o texto adverte que o *output* **pode não ser único** e que a cessão não alcança *output* de outros usuários nem conteúdo de terceiros. **Não verificado:** a versão do contrato aplicável à conta do fundador (plano) e o texto vigente (a busca não retornou a cláusula completa).
+- **Anthropic** (Claude Code, que escreveu a maior parte do código): nos Commercial Terms (efetivos em 17/6/2025, via busca) o cliente "retains all rights to its Inputs and owns its Outputs, subject to applicable law", com cessão condicionada ao cumprimento dos termos; os Consumer Terms (anthropic.com/terms) também cedem *outputs* ao usuário, condicionado. **Não verificado:** **qual conjunto de termos se aplica à conta usada no Claude Code**, e o texto atualizado.
+- **Distinção essencial:** esses termos são **direitos contratuais** entre o usuário e o fornecedor ("o que o fornecedor cede ou promete não reivindicar"). **Não criam, por si, proteção autoral** que a lei não reconheça, nem impedem que terceiros produzam saídas semelhantes. **Não declarar exclusividade jurídica sobre conteúdo gerado por IA.**
+
+## 3. Matriz consolidada por categoria (sem afirmar titularidade)
+| Categoria | Itens | Contribuição humana identificável | Direito contratual (ferramentas) | Potencial proteção autoral | Estado |
+|---|---|---|---|---|---|
+| **Contribuição humana** | direção, especificação, decisões de arquitetura e de produto, seleção e revisão do código, textos institucionais curtos, concepção da identidade (escolha do Concept 04), nomes | **sim**, mas **não registrada de forma separável** | n/a | **possível** quanto à parcela criativa humana, **sem delimitação** | **PENDING** (documentar) |
+| **Conteúdo assistido por IA** | código, testes, migrations, docs, README, scripts de build (escritos pelo assistente sob instruções e revisão humanas) | direção e revisão | termos da Anthropic (a confirmar) | **incerta** | **PENDING** (parecer) |
+| **Conteúdo gerado por IA** | imagem-conceito da logomarca (ChatGPT, raster), ícones SVG de interface, imagem OG/ícones derivados por script | seleção/aprovação do conceito; vetorização por assistente | termos da OpenAI e da Anthropic (a confirmar) | **incerta/baixa** quanto à imagem gerada; marca depende de uso, não de autoria | **PENDING** |
+| **Dependências de terceiros** | 381 pacotes (73 runtime), scaffold create-next-app, fonte Geist (SIL OFL 1.1) | n/a | licenças próprias (ver `DEPENDENCY_INVENTORY.md`) | pertencem a terceiros | licenciados |
+| **Logomarca e materiais visuais** | símbolo, wordmark, ícones, OG, capturas | conceito/seleção humana + geração por IA | termos das ferramentas | incerta; **sem busca de anterioridade** | **PENDING** |
+| **Documentação** | `docs/`, README, relatórios | direção humana | idem | incerta | **PENDING** |
+| **Direitos contratuais (evento)** | Regulamento 11.1: PI dos projetos é do time; 11.2: licença à organização para divulgação | n/a | **sim** (Regulamento/Termos do evento) | n/a | vigente |
+| **Direitos autorais potencialmente protegíveis** | a parcela criativa humana (acima) e eventuais compilação/seleção | a determinar | n/a | **sem delimitação** | **PENDING** |
+
+## 4. Consequência para a licença
+`LICENSE-DRAFT-v0.5.md` licencia "na medida dos direitos do Titular", chama marcas/logo de "reivindicados" e **declara expressamente** que partes foram feitas com IA e que **não se afirma exclusividade jurídica** sobre elas. A confirmação da origem do código pelo fundador reduz o risco de violação do Regulamento 6.1/6.2/12.2, mas **não encerra** a questão da titularidade.

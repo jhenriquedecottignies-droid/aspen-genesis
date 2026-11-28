@@ -4,8 +4,14 @@ import { migrate } from "../src/core/migrate";
 import { sha256 } from "../src/core/digest";
 import { issueRootMandate, delegate, type MandateSpec } from "../src/passport/mandates";
 
-export const sql = postgres(process.env.TEST_DATABASE_URL ?? "postgres://postgres:aspen_local@127.0.0.1:54329/aspen",
-  { max: 20, onnotice: () => {} });
+/**
+ * Tests ONLY run against TEST_DATABASE_URL (default: the local docker Postgres). DATABASE_URL is overwritten with the same value so that the
+ * route handlers under test use the SAME database as the test client, and so that a DATABASE_URL pointing elsewhere (for example production)
+ * can never be touched by the suite.
+ */
+const TEST_URL = process.env.TEST_DATABASE_URL ?? "postgres://postgres:aspen_local@127.0.0.1:54329/aspen";
+process.env.DATABASE_URL = TEST_URL;
+export const sql = postgres(TEST_URL, { max: 20, onnotice: () => {} });
 export const setup = () => migrate(sql);
 
 export const BRL = (r: number) => r * 100;
