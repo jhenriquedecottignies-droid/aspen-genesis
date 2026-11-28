@@ -5,7 +5,7 @@ import Image from "next/image";
  * artwork and live in /public/brand (svg, png, source). Never redraw, recolor beyond the monochrome versions, or add effects: docs/BRAND_GUIDELINES.md.
  * Brand identity approved for FLIP 01 only. No trademark availability or registration is claimed.
  */
-export const BRAND = { name: "ASPEN", edition: "Genesis", descriptor: "The Trust Infrastructure for Autonomous Intelligence", pillars: "Autonomy · Governance · Trust", motto: "Build autonomy. Preserve control." } as const;
+export const BRAND = { name: "ASPEN", edition: "Genesis", descriptor: "The Trust Infrastructure for Autonomous Intelligence", pillars: "Autonomy · Governance", motto: "Build autonomy. Preserve control." } as const;
 
 /** Brand architecture: ASPEN is the Master Brand; the five products share its identity (no independent brands). Names are fixed by the founder. */
 export const MASTER_BRAND = { id: "aspen", name: "ASPEN", role: "Master Brand" } as const;

@@ -20,9 +20,9 @@ No names, emails, tracking cookies, analytics or accounts. Browser `localStorage
 - **Further reduction (proposal, not implemented):** shorter counter retention (hour windows are already minimal), or key rotation on a schedule. A fuller alternative (token-bucket in memory/edge, no DB identifier) needs an architectural change and stays **blocked** pending authorization.
 
 ## 2. Retention in practice
-- **Session validity (intended):** about 24 h. This is a policy, not a technical lock: the API does not reject older sessions; it relies on deletion.
-- **Deletion:** `cleanupExpired` removes sessions older than 24 h (a) opportunistically, up to 20 per call, each time a **new session is created**, and (b) by a **daily cron at 06:00 UTC** (`/api/cron/cleanup`). Worst case a record can therefore outlive 24 h by up to ~24 h: **about 48 h in total**. Evidence: on 2026-11-28 20:32 UTC the oldest production session dated from 2026-11-27 21:34 UTC.
-- **UI wording (patched):** "isolated · records deleted within ~48 h"; the expired-session notice and the Activity page say the same; `/privacy` explains it.
+- **Intended validity versus effective expiry:** a session is *meant* to last about 24 h. This is a policy, **not an enforced expiry**: the API does not reject older sessions, so until the cleanup runs a session older than 24 h stays reachable by anyone who has its id.
+- **Deletion depends on a routine:** `cleanupExpired` removes sessions older than 24 h (a) opportunistically, up to 20 per call, each time a **new session is created**, and (b) by a **daily cron at 06:00 UTC** (`/api/cron/cleanup`). Worst case a record can outlive 24 h by up to ~24 h (**about 48 h**), and **no deletion time is guaranteed**: if both triggers fail or are disabled, records stay. Evidence: on 2026-11-28 20:32 UTC the oldest production session dated from 2026-11-27 21:34 UTC.
+- **UI wording (release candidate):** "records removed by a cleanup job (typically within ~48 h, not guaranteed)"; the expired-session notice, the Activity page and `/privacy` say the same.
 - **Rate-limit counters:** ~2 days.
 - **Backups:** the Order 010 pre-release `pg_dump` backups exist **only on the developer's machine** (`~/aspen-backups/`), contain demo data and are not published; they should be deleted after the event. Neon's own history/backups follow the plan's history window (not verified for this project).
 

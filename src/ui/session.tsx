@@ -56,7 +56,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     if (!run) return;
     const r = await fetch(`/api/v1/sessions/${run}`);
-    if (r.status === 404) { localStorage.removeItem("aspen_run"); setNotice("Your previous session expired or was deleted (sessions last about 24 h and their records are deleted within about 48 h). A new isolated session was started; earlier results are no longer available."); await newSession(); return; }
+    if (r.status === 404) { localStorage.removeItem("aspen_run"); setNotice("Your previous session expired or was deleted (sessions are meant to last about 24 h; records are removed by a cleanup job, typically within about 48 h, with no guaranteed time). A new isolated session was started; earlier results are no longer available."); await newSession(); return; }
     if (r.ok) { setState(await r.json()); setLoading(false); }
   }, [run, newSession]);
   useEffect(() => {

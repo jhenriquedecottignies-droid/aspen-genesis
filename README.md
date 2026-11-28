@@ -64,7 +64,7 @@ Passing tests are evidence, not a guarantee. Known limits, stated plainly:
 - The evidence trail is **hash-chained to detect edits within the trust model**, not an absolutely immutable ledger: truncation or a recomputed rewrite by someone with database write access would not be detected.
 - Demo human authority = the session holder; agent credentials are bearer secrets (no proof-of-possession); no strong approver authentication.
 - The public session id is a capability (64 random bits). No load/DoS testing, no external penetration test, no formal verification. Not tested with screen readers or real mobile devices.
-- Sessions are isolated by `run_id`, rate-limited, and removed by a daily cleanup job: sessions older than 24 h are deleted, so a session can live up to ~48 h (see [`docs/PRIVACY_NOTE.md`](docs/PRIVACY_NOTE.md)).
+- Sessions are isolated by `run_id`, rate-limited, and removed by a cleanup job (when new sessions are created and daily at 06:00 UTC): a session is meant to last ~24 h, is not hard-expired, and records typically disappear within ~48 h with no guaranteed deletion time (see [`docs/PRIVACY_NOTE.md`](docs/PRIVACY_NOTE.md)).
 
 ## License and notices
 

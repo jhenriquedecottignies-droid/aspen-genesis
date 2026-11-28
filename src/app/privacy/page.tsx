@@ -30,7 +30,7 @@ export default function Privacy() {
       <P>When real LLM agents run (demonstration A and the Authority Flow missions), the mission text, agent instructions and tool results of your session are sent to <b>OpenAI</b> through its API. Agent credentials and mandate ids are never sent. According to OpenAI&apos;s public documentation (checked 28 Nov 2026), API abuse-monitoring logs may be kept for up to 30 days; we have not verified the terms that apply to this account.</P>
 
       <H>How long we keep it</H>
-      <P>A session is meant to last about <b>24 hours</b>. Its records are then removed by a cleanup job that runs when new sessions are created and once a day (06:00 UTC), so they can remain for up to about <b>48 hours</b>. Rate-limit counters expire after about 2 days. You can start a new isolated session at any time with <i>New session</i>.</P>
+      <P>A session is <b>meant</b> to last about 24 hours, but the system does <b>not</b> enforce an exact expiry: until the cleanup job runs, an older session stays reachable by anyone who has its id. The cleanup deletes sessions older than 24 hours when new sessions are created and once a day (06:00 UTC), so records usually disappear within about <b>48 hours</b>. This depends on that routine running: <b>no deletion time is guaranteed</b>. Rate-limit counters are cleaned by the same routine and expire after about 2 days. You can start a new isolated session at any time with <i>New session</i>.</P>
 
       <H>Other providers</H>
       <P>The demo is hosted on <b>Vercel</b> and its database on <b>Neon</b>. They may keep network logs, backups and history under their own terms and retention periods, which this project does not control and which were not individually verified.</P>

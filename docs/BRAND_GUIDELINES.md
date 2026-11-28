@@ -5,7 +5,7 @@
 Source artwork: `public/brand/source/concept-04-alpha.png` (820 × 506 px raster supplied by the founder). The vector files below were traced from it (see *Vectorization*).
 
 ## 1. Brand concept
-ASPEN is **The Trust Infrastructure for Autonomous Intelligence**. Pillars: **AUTONOMY · GOVERNANCE · TRUST**. Promise: **Build autonomy. Preserve control.**
+ASPEN is **The Trust Infrastructure for Autonomous Intelligence**. Institutional signature: **AUTONOMY · GOVERNANCE** (changed from "AUTONOMY · GOVERNANCE · TRUST" by founder decision, Order 011-A.1; the source artwork `public/brand/source/concept-04-alpha.png` still shows the earlier three-word line and is kept unaltered as the approved reference). Promise: **Build autonomy. Preserve control.**
 Personality: an institutional infrastructure company: authoritative, mature, precise. Monochrome, minimal, no ornament. Quality references (not to be copied): Palantir, Anduril, Linear, Vercel.
 
 ## 2. Logo
@@ -60,7 +60,7 @@ Avoid: neon, gradients, decorative colour, many bordered cards.
 ## 4. Typography
 - **Interface:** Geist (sans) and Geist Mono (identifiers, digests, fingerprints), self-hosted by `next/font`.
 - **Hierarchy:** page title 24–28 semibold; section label 11 px caps, letter-spaced `0.14em`; body 14; tables 13; figures use tabular numbers.
-- **Taglines:** `AUTONOMY · GOVERNANCE · TRUST` in upper case, wide letter-spacing, Steel colour. Not part of the logo file.
+- **Signature:** `AUTONOMY · GOVERNANCE` in upper case, wide letter-spacing, Steel colour. Not part of the logo file. The descriptor *The Trust Infrastructure for Autonomous Intelligence* and the promise *Build autonomy. Preserve control.* are unchanged.
 - The interface stays in **English**.
 
 ## 5. Assets (`public/brand/`)
