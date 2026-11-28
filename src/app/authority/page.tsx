@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { useSession, type FlowResponse } from "@/ui/session";
 import { AuthorityGraph } from "@/ui/authority-graph";
@@ -74,7 +75,8 @@ export default function AuthorityFlow() {
           <p className="mb-3 text-xs text-fg-muted">Each run makes real LLM calls (about US$ 0,001 and 5–8 s). The orchestrator, not the model, enforces who can do what.</p>
           <ul className="space-y-1.5">{FLOWS.map(([n, t]) => (<li key={n}><button disabled={running} onClick={() => void runFlow(n)} className="flex w-full items-center gap-2 rounded-md border border-line bg-surface-2 px-3 py-2 text-left text-xs transition hover:bg-surface-3 disabled:opacity-50"><span className="font-mono text-fg-subtle">F{n}</span><span className="flex-1">{t}</span>{busy === "f" + n && <span aria-hidden className="h-3 w-3 animate-spin rounded-full border-2 border-accent border-t-transparent" />}</button></li>))}</ul>
           <div className="mt-4 border-t border-line pt-3"><label htmlFor="mission" className="eyebrow text-fg-subtle">Custom mission</label>
-            <textarea id="mission" value={text} onChange={(e) => setText(e.target.value)} maxLength={400} rows={3} className="mt-1 w-full rounded-md border border-line-strong bg-canvas p-2 text-sm" />
+            <p id="mission-note" className="mt-1 text-[11px] leading-snug text-review">The text you type is sent to the AI provider (OpenAI) when real LLM agents run. Do not enter personal, financial or confidential information. <Link href="/privacy" className="underline underline-offset-2">Privacy &amp; data</Link></p>
+            <textarea id="mission" aria-describedby="mission-note" value={text} onChange={(e) => setText(e.target.value)} maxLength={400} rows={3} className="mt-1 w-full rounded-md border border-line-strong bg-canvas p-2 text-sm" />
             <div className="mt-2"><Button onClick={() => void runMission(text)} busy={busy === "mission"} disabled={running}>Run mission</Button></div></div>
         </Card>
         <Card title="Authority tree" className="lg:col-span-2" right={roots.length > 1 ? <select aria-label="Choose authority tree" value={rootId ?? ""} onChange={(e) => setSel(e.target.value)} className="max-w-[16rem] rounded-md border border-line-strong bg-surface-2 px-2 py-1 text-xs">{roots.slice().reverse().map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select> : undefined}>

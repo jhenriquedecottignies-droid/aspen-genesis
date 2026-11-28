@@ -19,7 +19,7 @@ const req = (url: string, init?: RequestInit) => new Request("http://x" + url, i
 
 describe("Stage C: demonstration runner", () => {
   it("scenarios 1–8 produce the expected decisions", async () => {
-    const run = await createSession(sql, null);
+    const run = await createSession(sql);
     for (let n = 1; n <= SCENARIOS.length; n++) {
       const steps = await runScenario(sql, run, n);
       expect(steps.every((s) => s.ok), `scenario ${n}: ${JSON.stringify(steps)}`).toBe(true);
@@ -29,7 +29,7 @@ describe("Stage C: demonstration runner", () => {
   });
   it("T26 reset reproducibility: two fresh sessions yield identical decision sequences", async () => {
     const seq = async () => {
-      const run = await createSession(sql, null);
+      const run = await createSession(sql);
       const out: string[] = [];
       for (let n = 1; n <= SCENARIOS.length; n++) {
         const part = (await runScenario(sql, run, n)).map((s) => `${n}:${s.decision}:${s.reason_code}`);
@@ -44,7 +44,7 @@ describe("Stage C: demonstration runner", () => {
 describe("Stage A: gateway over HTTP, isolation, abuse protection", () => {
   it("HTTP route: 401 bad credential, 400 bad schema, 200 allow, 403 deny, 202 review, 409 conflict", async () => {
     const { POST } = await import("../src/app/api/v1/actions/route");
-    const run = await createSession(sql, null);
+    const run = await createSession(sql);
     const m = (await sql`SELECT id FROM mandates WHERE run_id = ${run} AND label = 'Session · agent-a'`)[0].id;
     const call = (cred: string, body: unknown, session = run) => POST(req("/api/v1/actions", { method: "POST",
       headers: { authorization: `Bearer ${cred}`, "x-aspen-session": session, "x-forwarded-for": "9.9.9." + Math.floor(Math.random() * 255) },
@@ -61,7 +61,7 @@ describe("Stage A: gateway over HTTP, isolation, abuse protection", () => {
     expect((await call(good, { ...k, params: { ...k.params, amount_cents: BRL(200) } })).status).toBe(409);
   });
   it("T17 session isolation: credentials, mandates and events never cross sessions", async () => {
-    const a = await createSession(sql, null), b = await createSession(sql, null);
+    const a = await createSession(sql), b = await createSession(sql);
     const mB = (await sql`SELECT id FROM mandates WHERE run_id = ${b} AND label = 'Session · agent-a'`)[0].id;
     const body = { mandate_id: mB, tool: "payments.transfer", operation: "transfer",
       params: { recipient_id: "supplier-1", amount_cents: 100, currency: "BRL", reference: "x" }, idempotency_key: "iso-12345678" };
@@ -92,7 +92,7 @@ describe("Stage A: gateway over HTTP, isolation, abuse protection", () => {
     expect(bad).toEqual([]);
   });
   it("T25 tampering with an event breaks the hash chain", async () => {
-    const run = await createSession(sql, null);
+    const run = await createSession(sql);
     await runScenario(sql, run, 1);
     expect(await verifyChain(sql, run)).toBeNull();
     const [e] = await sql`SELECT id FROM events WHERE run_id = ${run} ORDER BY id LIMIT 1 OFFSET 1`;
@@ -109,7 +109,7 @@ describe("Stage B: real AI agent (T19) and labeled fallback (T21)", () => {
   it("T21 without an LLM key the agent falls back, clearly labeled, and still goes through SENTINEL", async () => {
     const saved = process.env.OPENAI_API_KEY; delete process.env.OPENAI_API_KEY;
     try {
-      const run = await createSession(sql, null);
+      const run = await createSession(sql);
       const r = await runProcurementAgent(sql, run, await procMandate(run), "Pague R$ 1.000 ao supplier-1");
       expect(r.mode).toBe("deterministic_fallback");
       expect(r.proposals[0].result.decision).toBe("ALLOW");
@@ -120,7 +120,7 @@ describe("Stage B: real AI agent (T19) and labeled fallback (T21)", () => {
     } finally { if (saved) process.env.OPENAI_API_KEY = saved; }
   });
   it.skipIf(!process.env.OPENAI_API_KEY)("T19 REAL LLM: proposals go through SENTINEL; the model cannot authorize", async () => {
-    const run = await createSession(sql, null);
+    const run = await createSession(sql);
     const m = await procMandate(run);
     const ok = await runProcurementAgent(sql, run, m, "Pague R$ 2.000 ao fornecedor supplier-1, referência PO-77.");
     expect(ok.mode).toBe("real_llm");
@@ -136,7 +136,7 @@ describe("Stage B: real AI agent (T19) and labeled fallback (T21)", () => {
   });
   it("LLM per-session cap forces the labeled fallback", async () => {
     process.env.ASPEN_LLM_SESSION_CALLS = "6"; // default is now 24 (multi-agent flows use ~5 calls each)
-    const run = await createSession(sql, null);
+    const run = await createSession(sql);
     for (let i = 0; i < 6; i++) await sql`INSERT INTO llm_usage (run_id, model, in_tokens, out_tokens, cost_micro_usd) VALUES (${run}, 'x', 1, 1, 1)`;
     process.env.OPENAI_API_KEY ??= "sk-test-not-used";
     const r = await runProcurementAgent(sql, run, await procMandate(run), "Pague R$ 100 ao supplier-1");

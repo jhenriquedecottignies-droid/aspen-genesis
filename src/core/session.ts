@@ -49,11 +49,12 @@ export async function buildChain(sql: Sql, run: string, label: string, agents: s
   return { root, kids };
 }
 
-export async function createSession(sql: Sql, ipHash: string | null) {
-  // housekeeping: drop sessions older than 24h
+/** Creates an isolated demo session. No network identifier is stored with the session (Order 011-A privacy patch). */
+export async function createSession(sql: Sql) {
+  // housekeeping: drop expired sessions (older than 24 h) opportunistically; the daily cron does the rest
   await cleanupExpired(sql, 20).catch(() => {});
   const run = "s_" + randomUUID().replace(/-/g, "").slice(0, 16);
-  await sql`INSERT INTO runs (id, ip_hash) VALUES (${run}, ${ipHash})`;
+  await sql`INSERT INTO runs (id) VALUES (${run})`;
   await registerAgents(sql, run);
   await buildChain(sql, run, "Session");
   return run;

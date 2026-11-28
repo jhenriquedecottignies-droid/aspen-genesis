@@ -39,13 +39,13 @@ function Shell({ children }: { children: ReactNode }) {
         </nav>
         <div className="hidden space-y-2 px-5 py-5 text-[11px] leading-relaxed text-fg-subtle md:block">
           <p><span className="text-fg-muted">Roadmap:</span> SANDBOX · IMMUNE · BLACKBOX. Not part of this version.</p>
-          <p>Prototype for evaluation. Payments are <b className="text-fg-muted">simulated</b>; no real money moves. Do not enter personal data.</p>
+          <p>Prototype for evaluation. Payments are <b className="text-fg-muted">simulated</b>; no real money moves. Do not enter personal, financial or confidential data. <Link href="/privacy" className="text-accent-fg underline underline-offset-2 hover:text-fg">Privacy &amp; data</Link></p>
         </div>
       </aside>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2 text-xs md:px-8">
-          <div className="text-fg-subtle">Session <span className="font-mono text-fg-muted">{run ?? "…"}</span> <span className="hidden sm:inline">· isolated, deleted after 24 h</span></div>
-          <div className="flex gap-2"><Button variant="ghost" onClick={() => setGuide(true)}>Guide</Button><Button variant="secondary" onClick={() => void newSession()}>New session</Button></div>
+          <div className="text-fg-subtle">Session <span className="font-mono text-fg-muted">{run ?? "…"}</span> <span className="hidden sm:inline">· isolated · records deleted within ~48 h</span></div>
+          <div className="flex items-center gap-2"><Link href="/privacy" className="rounded-md px-3 py-1.5 text-sm text-fg-muted hover:bg-surface-2 hover:text-fg">Privacy</Link><Button variant="ghost" onClick={() => setGuide(true)}>Guide</Button><Button variant="secondary" onClick={() => void newSession()}>New session</Button></div>
         </div>
         <main id="main" className="mx-auto max-w-6xl px-4 py-7 md:px-8">
           {notice && <div className="mb-4 flex items-start justify-between gap-3" role="status"><Notice tone="review">{notice}</Notice><Button variant="ghost" onClick={clearNotice}>Dismiss</Button></div>}

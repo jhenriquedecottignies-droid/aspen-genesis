@@ -6,5 +6,5 @@ export async function POST(req: Request) {
   if (rl) return rl;
   const rg = await limited("global:sessions", 400, 3600);
   if (rg) return rg;
-  return json({ session_id: await createSession(await db(), ipHash(req)) }, 201);
+  return json({ session_id: await createSession(await db()) }, 201);
 }

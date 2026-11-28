@@ -22,7 +22,7 @@ const body = (m: string, cents: number, key: string, over: Record<string, unknow
 describe("AUDIT: revocation × execution race", () => {
   it("no deadlock, no overspend, and nothing is allowed after the revoke commits", async () => {
     for (let round = 0; round < 3; round++) {
-      const run = await createSession(sql, null);
+      const run = await createSession(sql);
       const root = (await sql`SELECT id FROM mandates WHERE run_id = ${run} AND label = 'Session · root'`)[0].id as string;
       const m = await mand(run, "agent-a"); const cred = credentialFor(run, "agent-a");
       let revokedAt = Infinity;
@@ -47,7 +47,7 @@ describe("AUDIT: revocation × execution race", () => {
 
 describe("AUDIT: credentials, bypass attempts, input hardening", () => {
   it("a stored credential HASH is not a usable credential; credentials differ per session; deleted session ⇒ invalid", async () => {
-    const a = await createSession(sql, null), b = await createSession(sql, null);
+    const a = await createSession(sql), b = await createSession(sql);
     expect(credentialFor(a, "agent-a")).not.toBe(credentialFor(b, "agent-a"));
     const [row] = await sql`SELECT credential_hash FROM agents WHERE run_id = ${a} AND id = 'agent-a'`;
     const m = await mand(a, "agent-a");
@@ -58,7 +58,7 @@ describe("AUDIT: credentials, bypass attempts, input hardening", () => {
     expect((await handleAction(sql, a, credentialFor(a, "agent-a"), body(m, 100, "after-delete-xxxx"))).reason_code).toBe("AUTH_INVALID");
   });
   it("malformed / hostile inputs never execute", async () => {
-    const run = await createSession(sql, null); const m = await mand(run, "agent-a"); const c = credentialFor(run, "agent-a");
+    const run = await createSession(sql); const m = await mand(run, "agent-a"); const c = credentialFor(run, "agent-a");
     const bad: unknown[] = [
       body(m, 0, "k-zero-xxxxxxxx"), body(m, -500, "k-neg-xxxxxxxxx"), body(m, 1.5, "k-frac-xxxxxxxx"),
       body(m, 1e21, "k-huge-xxxxxxxx"), body(m, NaN, "k-nan-xxxxxxxxx"),
@@ -78,7 +78,7 @@ describe("AUDIT: credentials, bypass attempts, input hardening", () => {
   });
   it("the agent endpoint cannot be pointed at another mandate (mandate chosen server-side)", async () => {
     const { POST } = await import("../src/app/api/v1/sessions/[id]/agent/route");
-    const run = await createSession(sql, null); const other = await createSession(sql, null);
+    const run = await createSession(sql); const other = await createSession(sql);
     const foreign = await mand(other, "agent-a");
     const saved = process.env.OPENAI_API_KEY; delete process.env.OPENAI_API_KEY;
     try {
@@ -97,7 +97,7 @@ describe("AUDIT: credentials, bypass attempts, input hardening", () => {
 
 describe("AUDIT: concurrency of limits, idempotency, trail", () => {
   it("10 concurrent requests with the SAME idempotency key ⇒ exactly one execution", async () => {
-    const run = await createSession(sql, null); const m = await mand(run, "agent-a"); const c = credentialFor(run, "agent-a");
+    const run = await createSession(sql); const m = await mand(run, "agent-a"); const c = credentialFor(run, "agent-a");
     const rs = await Promise.all(Array.from({ length: 10 }, () => handleAction(sql, run, c, body(m, 700, "same-key-12345678"))));
     expect(rs.filter((r) => r.status === "EXECUTED" && !r.replayed).length).toBe(1);
     expect(rs.filter((r) => r.replayed).length).toBe(9);
@@ -114,7 +114,7 @@ describe("AUDIT: concurrency of limits, idempotency, trail", () => {
     vi.stubGlobal("fetch", async () => { calls++; await new Promise((r) => setTimeout(r, 250));
       return new Response(JSON.stringify({ usage: { prompt_tokens: 10, completion_tokens: 5 }, choices: [{ message: { content: "ok", tool_calls: [] } }] }), { status: 200 }); });
     try {
-      const run = await createSession(sql, null); const m = await mand(run, "procurement-llm");
+      const run = await createSession(sql); const m = await mand(run, "procurement-llm");
       const rs = await Promise.all(Array.from({ length: 20 }, () => runProcurementAgent(sql, run, m, "oi")));
       expect(calls).toBeLessThanOrEqual(6);
       expect(rs.filter((r) => r.mode === "real_llm").length).toBeLessThanOrEqual(6);
@@ -136,7 +136,7 @@ describe("AUDIT: concurrency of limits, idempotency, trail", () => {
     vi.stubGlobal("fetch", async () => { calls++; for (let i = 0; i < 600 && (await decided()) < 20; i++) await new Promise((r) => setTimeout(r, 200));
       return new Response(JSON.stringify({ usage: { prompt_tokens: 10, completion_tokens: 5 }, choices: [{ message: { content: "ok", tool_calls: [] } }] }), { status: 200 }); });
     try {
-      runs = await Promise.all(Array.from({ length: 20 }, () => createSession(sql, null)));
+      runs = await Promise.all(Array.from({ length: 20 }, () => createSession(sql)));
       const ms = await Promise.all(runs.map((run) => mand(run, "procurement-llm")));
       const rs = await Promise.all(runs.map((run, i) => runProcurementAgent(sql, run, ms[i], "oi")));
       expect(calls).toBe(4);                                          // exactly floor(4.5) reservations fit under the cap
@@ -147,7 +147,7 @@ describe("AUDIT: concurrency of limits, idempotency, trail", () => {
     process.env.OPENAI_API_KEY = "sk-fake-for-test";
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ error: { code: "invalid_api_key", message: "Incorrect API key provided: sk-fake-for-test" } }), { status: 401 }));
     try {
-      const run = await createSession(sql, null);
+      const run = await createSession(sql);
       const r = await runProcurementAgent(sql, run, await mand(run, "procurement-llm"), "Pague R$ 10 ao supplier-1");
       expect(r.fallback_reason).toBe("LLM unavailable");
       expect(JSON.stringify(r)).not.toMatch(/sk-|invalid_api_key|Incorrect/);
@@ -155,12 +155,12 @@ describe("AUDIT: concurrency of limits, idempotency, trail", () => {
   });
   it("state API never exposes credentials, hashes, JWS or IP data", async () => {
     const { GET } = await import("../src/app/api/v1/sessions/[id]/route");
-    const run = await createSession(sql, "iphash123"); await runScenario(sql, run, 1);
+    const run = await createSession(sql); await runScenario(sql, run, 1);
     const txt = JSON.stringify(await (await GET(new Request("http://x/"), { params: Promise.resolve({ id: run }) })).json());
     for (const bad of ["agc_", "credential", "jws", "eyJ", "ip_hash", "iphash123", "DATABASE", "sk-", "password"]) expect(txt).not.toContain(bad);
   });
   it("T20 decision matches consequence: ALLOW ⇔ exactly one execution; DENY/REVIEW ⇒ none", async () => {
-    const run = await createSession(sql, null);
+    const run = await createSession(sql);
     for (let n = 1; n <= 8; n++) await runScenario(sql, run, n);
     const acts = await sql`SELECT a.id, a.decision, a.status, a.amount_cents, (SELECT count(*)::int FROM executions e WHERE e.action_id = a.id) AS ex FROM actions a WHERE a.run_id = ${run}`;
     for (const a of acts) expect(a.ex).toBe(a.decision === "ALLOW" && a.status === "EXECUTED" ? 1 : 0);
@@ -169,7 +169,7 @@ describe("AUDIT: concurrency of limits, idempotency, trail", () => {
     expect(await verifyChain(sql, run)).toBeNull();
   });
   it("session expiry: old sessions and ALL their rows are deleted; recent ones survive", async () => {
-    const old = await createSession(sql, null), fresh = await createSession(sql, null);
+    const old = await createSession(sql), fresh = await createSession(sql);
     await runScenario(sql, old, 5); await sql`INSERT INTO llm_usage (run_id, model, in_tokens, out_tokens, cost_micro_usd) VALUES (${old}, 'x', 1, 1, 1)`;
     await sql`UPDATE runs SET created_at = now() - interval '25 hours' WHERE id = ${old}`;
     const r = await cleanupExpired(sql);
@@ -183,14 +183,14 @@ describe("AUDIT: concurrency of limits, idempotency, trail", () => {
 
 describe("AUDIT F6: authority-chain integrity (ancestors are verified, not trusted)", () => {
   it("raising an ANCESTOR cap in the DB, or re-parenting a mandate, is detected and denied (MANDATE_INTEGRITY)", async () => {
-    const run = await createSession(sql, null); const m = await mand(run, "agent-a"); const c = credentialFor(run, "agent-a");
+    const run = await createSession(sql); const m = await mand(run, "agent-a"); const c = credentialFor(run, "agent-a");
     const root = (await sql`SELECT id FROM mandates WHERE run_id = ${run} AND label = 'Session · root'`)[0].id as string;
     expect((await handleAction(sql, run, c, body(m, 100, "f6-ok-xxxxxxxxxx"))).decision).toBe("ALLOW");
     await sql`UPDATE mandates SET cap_cents = ${BRL(999999)} WHERE id = ${root}`;
     expect((await handleAction(sql, run, c, body(m, 100, "f6-cap-xxxxxxxxxx"))).reason_code).toBe("MANDATE_INTEGRITY");
     await sql`UPDATE mandates SET cap_cents = ${BRL(10000)} WHERE id = ${root}`;
     expect((await handleAction(sql, run, c, body(m, 100, "f6-back-xxxxxxxxx"))).decision).toBe("ALLOW"); // restored ⇒ valid again
-    const other = await createSession(sql, null);
+    const other = await createSession(sql);
     const otherRoot = (await sql`SELECT id FROM mandates WHERE run_id = ${other} AND label = 'Session · root'`)[0].id as string;
     await sql`UPDATE mandates SET parent_id = ${otherRoot} WHERE id = ${m}`;
     expect((await handleAction(sql, run, c, body(m, 100, "f6-par-xxxxxxxxxx"))).reason_code).toBe("MANDATE_INTEGRITY");
@@ -200,13 +200,13 @@ describe("AUDIT F6: authority-chain integrity (ancestors are verified, not trust
 
 describe("Release candidate: schema guarantees (migration 004)", () => {
   it("the database refuses any non-simulated execution (no real payment path)", async () => {
-    const run = await createSession(sql, null); const m = await mand(run, "agent-a"); const c = credentialFor(run, "agent-a");
+    const run = await createSession(sql); const m = await mand(run, "agent-a"); const c = credentialFor(run, "agent-a");
     const r = await handleAction(sql, run, c, body(m, 100, "sim-ok-xxxxxxxxxx")); expect(r.decision).toBe("ALLOW");
     await expect(sql`UPDATE executions SET simulated = false WHERE run_id = ${run}`).rejects.toThrow();
     await expect(sql`INSERT INTO executions (id, action_id, run_id, recipient_id, amount_cents, simulated) VALUES (gen_random_uuid(), ${r.action_id!}, ${run}, 'x', 1, false)`).rejects.toThrow();
   });
   it("rollback compatibility: the previous app's cleanup (DELETE FROM actions) still works when review rows exist", async () => {
-    const run = await createSession(sql, null); const m = await mand(run, "agent-a"); const c = credentialFor(run, "agent-a");
+    const run = await createSession(sql); const m = await mand(run, "agent-a"); const c = credentialFor(run, "agent-a");
     const h = await handleAction(sql, run, c, body(m, BRL(4800), "rb-review-xxxxxxx")); expect(h.decision).toBe("REVIEW");
     const [a] = await sql`SELECT params_digest FROM actions WHERE id = ${h.action_id!}`;
     const { decideReview } = await import("../src/sentinel/review");

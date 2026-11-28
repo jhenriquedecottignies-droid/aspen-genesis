@@ -20,7 +20,7 @@ const body = (m: string, cents: number, key: string) => ({ mandate_id: m, tool: 
 const pay = (run: string, who: string, m: string, cents: number, key: string) => handleAction(sql, run, credentialFor(run, who), body(m, cents, key));
 /** Creates a session with one operation held in REVIEW (R$ 4.800 > threshold R$ 4.500). */
 async function held(cents = BRL(4800)) {
-  const run = await createSession(sql, null); const m = await mand(run, "agent-a");
+  const run = await createSession(sql); const m = await mand(run, "agent-a");
   const r = await pay(run, "agent-a", m, cents, "rev-" + Math.random().toString(36).slice(2) + "xxxx");
   expect(r).toMatchObject({ decision: "REVIEW", status: "PENDING_REVIEW" });
   const [a] = await sql`SELECT id, params_digest FROM actions WHERE id = ${r.action_id!}`;
@@ -80,11 +80,11 @@ describe("Human authorization of REVIEW operations", () => {
     expect((await approve(j.run, j.id, j.digest)).http).toBe(409); expect(await exSum(j.run)).toBe(0);
   });
   it("only REVIEW operations can be approved (ALLOW/DENY actions ⇒ 409); other sessions cannot see or approve them (404)", async () => {
-    const run = await createSession(sql, null); const m = await mand(run, "agent-a");
+    const run = await createSession(sql); const m = await mand(run, "agent-a");
     const ok = await pay(run, "agent-a", m, BRL(1000), "ok-action-xxxxxxx"); const no = await pay(run, "agent-a", m, BRL(9000), "no-action-xxxxxxx");
     for (const r of [ok, no]) { const [a] = await sql`SELECT params_digest FROM actions WHERE id = ${r.action_id!}`; expect((await approve(run, r.action_id!, a.params_digest)).http).toBe(409); }
     expect(await exSum(run)).toBe(BRL(1000));
-    const h = await held(); const other = await createSession(sql, null);
+    const h = await held(); const other = await createSession(sql);
     expect((await approve(other, h.id, h.digest)).http).toBe(404); expect(await exSum(h.run)).toBe(0);
     expect((await decideReview(sql, h.run, "not-a-uuid", { decision: "approve", params_digest: h.digest })).http).toBe(404);
   });
