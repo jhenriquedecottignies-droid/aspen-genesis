@@ -70,8 +70,8 @@ describe("Multi-agent flow (scripted LLM, real PASSPORT/SENTINEL/DB)", () => {
     } finally { teardown(); }
   });
   it("F3 amplification is refused by PASSPORT (cap, recipients), and the hand-off is then refused", async () => {
-    setupEnv();
     for (const [amt, rec] of [[20000, ["supplier-1"]], [1000, ["supplier-1", "supplier-evil"]]] as const) {
+      setupEnv();   // per iteration: teardown() removes the fake key, so each loop must set it again
       fakeLLM(procSeq(deleg(amt, [...rec]), hand("Pay R$ 1000 to supplier-1")));
       try {
         const run = await createSession(sql, null);
