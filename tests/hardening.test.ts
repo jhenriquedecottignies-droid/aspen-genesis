@@ -160,7 +160,7 @@ describe("A2: containment and its evidence are one atomic unit", () => {
         expect(await verifyChain(sql, run)).toBeNull();
       } finally { await deleteRun(sql, run); }
     }
-  }, 60000);
+  }, process.env.TEST_DATABASE_URL ? 300_000 : 60_000);   // a remote database (network round trips) needs a proportionally larger budget; the assertions are unchanged
 });
 
 describe("S2: alert integrity", () => {

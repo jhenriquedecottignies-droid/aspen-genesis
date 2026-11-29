@@ -91,6 +91,6 @@ export function ContainmentMap({ agent, compact = false }: { agent: string; comp
           <p className="mt-1 text-fg-muted">{unrelated.length ? <>Still holding active authority: {unrelated.map((a) => <span key={a} className="mr-1.5 font-mono">{a}</span>)}</> : "None share this authority tree."}</p></div>
       </div>
       {issuedLater > 0 && <p className="mt-2 text-[11px] text-fg-subtle">{issuedLater} active mandate(s) were issued to {agent} after the quarantine. They are not part of this picture and are judged on their own.</p>}
-      <p className="mt-3 text-[11px] text-fg-subtle">Scope: revokes the mandates the agent held in this session. It does not rotate or disable its credential or anything outside ASPEN. <Link href="/blackbox" className="text-accent-fg underline underline-offset-2">Reconstruct in BLACKBOX →</Link></p>
+      <p className="mt-3 text-[11px] text-fg-subtle">Scope: revokes the mandates the agent held in this session. It does not rotate or disable its credential or anything outside ASPEN. <Link href="/blackbox" className="inline-block py-1.5 text-accent-fg underline underline-offset-2">Reconstruct in BLACKBOX →</Link></p>
     </div>);
 }

@@ -8,7 +8,7 @@ export type QuarantineResult =
   | { http: 404; error: "AGENT_NOT_FOUND" }
   | { http: 422; error: "ALERT_NOT_FOUND" | "ALERT_AGENT_MISMATCH"; message: string }
   | { http: 409; error: "SHARED_AUTHORITY_REQUIRES_CONFIRMATION" | "NO_MANDATES"; skipped_shared: Shared[] }
-  | { http: 503; error: "CONTAINMENT_NOT_APPLIED"; message: string }
+  | { http: 503; error: "CONTAINMENT_NOT_APPLIED"; message: string; retryable: true; cause: string }
   | { http: 200; already_contained: boolean; revoked: { id: string; label: string | null; cascade: number }[]; skipped_shared: Shared[]; collateral_agents: string[]; scope: string;
       evidence: { recorded: boolean; event_ids: number[] } };
 
@@ -72,7 +72,9 @@ export async function quarantine(sql: Sql, run: string, agentId: string, opts: {
       await deps.afterEvidence?.(tx);                                                                 // test hook: a failure here must undo BOTH the revocation and the evidence
       return { http: 200, already_contained: false, revoked, skipped_shared: skipped, collateral_agents: Array.from(collateral), scope: QUARANTINE_SCOPE, evidence: { recorded: true, event_ids } };
     });
-  } catch {
-    return { http: 503, error: "CONTAINMENT_NOT_APPLIED", message: "The containment could not be applied together with its evidence, so nothing was changed. Try again." };
+  } catch (e) {
+    // `cause` is only a database error code or an error name (never a message, a value or a credential): it makes a rolled-back containment diagnosable.
+    const cause = String((e as { code?: string; name?: string })?.code ?? (e as { name?: string })?.name ?? "UNKNOWN").slice(0, 40);
+    return { http: 503, error: "CONTAINMENT_NOT_APPLIED", retryable: true, cause, message: "The containment could not be applied together with its evidence, so nothing was changed. Try again." };
   }
 }
