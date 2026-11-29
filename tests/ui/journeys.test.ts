@@ -153,13 +153,13 @@ describe.skipIf(!uiEnabled)("UI journeys (real browser)", () => {
     }
   }, 180_000);
 
-  it("A2 in the UI: when the evidence cannot be stored the quarantine is rolled back, the operator is told the authority is STILL ACTIVE, nothing is drawn as contained, and a retry then succeeds", async () => {
+  it("A2 in the UI: when the evidence cannot be stored the quarantine is rolled back, the operator is told the authority is STILL ACTIVE, nothing is drawn as contained, and a retry then succeeds", async (ctx) => {
     const url = process.env.TEST_DATABASE_URL ?? "postgres://postgres:aspen_local@127.0.0.1:54329/aspen";                 // must be the database the server under test uses
     const sql = postgres(url, { max: 2, onnotice: () => {} });
     const p = await browser.page(); let fn = "", trg = "";
     try {
       const run = await newSessionIn(p, ["authority", "legit", "attempts"]);
-      const [chk] = await sql`SELECT COUNT(*)::int AS n FROM runs WHERE id = ${run}`; if (chk.n !== 1) return;            // server and test DB differ: this test only applies when they are the same database
+      const [chk] = await sql`SELECT COUNT(*)::int AS n FROM runs WHERE id = ${run}`; if (chk.n !== 1) ctx.skip();            // server and test DB differ: the trigger cannot reach the server's database, so the test is SKIPPED (never silently passed)
       fn = "ui_fail_ev_" + run.replace(/\W/g, ""); trg = fn + "_t";
       await sql.unsafe(`CREATE FUNCTION ${fn}() RETURNS trigger AS $$ BEGIN IF NEW.run_id = '${run}' AND NEW.kind = 'quarantine' THEN RAISE EXCEPTION 'evidence store unavailable'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql`);
       await sql.unsafe(`CREATE TRIGGER ${trg} BEFORE INSERT ON events FOR EACH ROW EXECUTE FUNCTION ${fn}()`);
