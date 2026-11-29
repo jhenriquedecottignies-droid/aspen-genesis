@@ -23,7 +23,7 @@ export async function loadImmune(sql: Sql, run: string) {
   });
   return { session: run, window_minutes: WINDOW_MS / 60000, rules: RULES.map(({ id, title, description, severity, threshold }) => ({ id, title, description, severity, threshold })),
     alerts, posture, counts: { events: events.length, violations: viol.length, alerts: alerts.length, open_alerts: alerts.filter((a) => a.status === "open").length,
-      quarantines: events.filter((e) => e.kind === "quarantine").length },
+      quarantines: new Set(events.filter((e) => e.kind === "quarantine").map((e) => e.agent_id)).size },
     notes: ["A refusal is not automatically an attack: only policy violations count, and BUDGET_EXCEEDED does not.", "An alert is a signal for a human to review, not proof of malicious intent; rules are fixed and visible.",
       "Containment is supervised: nothing is revoked unless a human confirms it.", QUARANTINE_SCOPE] };
 }

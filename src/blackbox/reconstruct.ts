@@ -112,7 +112,8 @@ export function reconstruct(inp: Input, f: Filters = {}): Result {
       allow: base.filter((e) => e.kind === "action" && e.decision === "ALLOW").length, deny: base.filter((e) => e.kind === "action" && e.decision === "DENY").length,
       review: base.filter((e) => e.kind === "action" && e.decision === "REVIEW").length,
       denied_attempted_cents: base.filter((e) => e.kind === "action" && e.decision === "DENY").reduce((s, e) => s + (e.operation?.amount_cents ?? e.amount_cents ?? 0), 0),
-      revocations: base.filter((e) => e.kind === "revocation").length, containments: base.filter((e) => e.kind === "quarantine").length, alerts: base.filter((e) => e.kind === "alert").length,
+      revocations: base.filter((e) => e.kind === "revocation").length, // containments: one per agent (a quarantine writes one event per revoked mandate)
+      containments: new Set(base.filter((e) => e.kind === "quarantine").map((e) => e.agent_id)).size, alerts: base.filter((e) => e.kind === "alert").length,
       agents: [...ag].map(([agent_id, v]) => ({ agent_id, ...v })).sort((a, b) => b.deny - a.deny || a.agent_id.localeCompare(b.agent_id)),
     },
     facets: { agents: uniq(evAll.map((e) => e.agent_id)), kinds: uniq(evAll.map((e) => e.kind)), decisions: uniq(evAll.map((e) => e.decision)),

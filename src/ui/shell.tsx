@@ -8,7 +8,7 @@ import { Onboarding } from "./onboarding";
 import { BRAND, BrandLockup } from "./brand";
 
 const GROUPS: { label: string; items: { href: string; label: string; sub?: string }[] }[] = [
-  { label: "Overview", items: [{ href: "/", label: "Command Center" }] },
+  { label: "Overview", items: [{ href: "/", label: "Command Center" }, { href: "/convergence", label: "Integrated Demo", sub: "Five products, one story" }] },
   { label: "Products", items: [{ href: "/sandbox", label: "SANDBOX", sub: "Test Before Trust" }, { href: "/passport", label: "PASSPORT", sub: "Identity & Authority" }, { href: "/sentinel", label: "SENTINEL", sub: "Runtime Authorization" }, { href: "/immune", label: "IMMUNE", sub: "Detection & Containment" }, { href: "/blackbox", label: "BLACKBOX", sub: "Evidence & Forensics" }] },
   { label: "Operations", items: [{ href: "/authority", label: "Authority Flow" }, { href: "/authorization", label: "Authorization Center" }, { href: "/activity", label: "Activity & Logs" }] },
 ];
