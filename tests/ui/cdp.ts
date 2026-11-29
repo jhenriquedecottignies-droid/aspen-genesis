@@ -30,7 +30,8 @@ export class Page {
     this.ws.onmessage = (m) => { const d = JSON.parse(String(m.data)); if (d.id && this.pend.has(d.id)) { this.pend.get(d.id)!(d); this.pend.delete(d.id); } };
     await this.send("Page.enable"); await this.send("Network.enable");
     // each test page gets its own client address (ASPEN keys its rate limits on x-forwarded-for) so the suite does not exhaust the per-IP limits of the server under test
-    await this.send("Network.setExtraHTTPHeaders", { headers: { "x-forwarded-for": `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}` } }); await this.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 500 });
+    const bypass = process.env.ASPEN_BYPASS_FILE ? (await import("node:fs")).readFileSync(process.env.ASPEN_BYPASS_FILE, "utf8").trim() : "";
+    await this.send("Network.setExtraHTTPHeaders", { headers: { ...(bypass ? { "x-vercel-protection-bypass": bypass, "x-vercel-set-bypass-cookie": "true" } : {}), "x-forwarded-for": `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}` } }); await this.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 500 });
   }
   send(method: string, params: Record<string, unknown> = {}) { return new Promise<{ result?: { result?: { value?: unknown }; exceptionDetails?: unknown } }>((res) => { const i = ++this.id; this.pend.set(i, res); this.ws.send(JSON.stringify({ id: i, method, params })); }); }
   async eval<T = unknown>(expr: string): Promise<T> { const r = await this.send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) throw new Error("page eval failed: " + JSON.stringify(r.result.exceptionDetails).slice(0, 300)); return r.result?.result?.value as T; }
