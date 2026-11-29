@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { SessionProvider, useSession } from "./session";
 import { Button, ErrorNotice, Notice } from "./kit";
+import { maskId } from "./mask";
 import { Onboarding } from "./onboarding";
 import { BRAND, BrandLockup } from "./brand";
 
@@ -14,8 +15,8 @@ const GROUPS: { label: string; items: { href: string; label: string; sub?: strin
 ];
 
 function Shell({ children }: { children: ReactNode }) {
-  const path = usePathname(); const { run, error, clearError, newSession, notice, clearNotice, state } = useSession();
-  const [guide, setGuide] = useState(false);
+  const path = usePathname(); const { run, error, clearError, newSession, endSession, notice, clearNotice, state } = useSession();
+  const [guide, setGuide] = useState(false); const [ending, setEnding] = useState(false);
   useEffect(() => { if (!localStorage.getItem("aspen_onboarded")) setGuide(true); }, []);
   const close = () => { localStorage.setItem("aspen_onboarded", "1"); setGuide(false); };
   const pending = state?.pending_reviews.length ?? 0;
@@ -44,12 +45,13 @@ function Shell({ children }: { children: ReactNode }) {
       </aside>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2 text-xs md:px-8">
-          <div className="text-fg-subtle">Session <span className="font-mono text-fg-muted">{run ?? "…"}</span> <span className="hidden sm:inline">· isolated · records removed by a cleanup job (typically within ~48 h, not guaranteed)</span></div>
-          <div className="flex items-center gap-2"><Link href="/privacy" className="rounded-md px-3 py-1.5 text-sm text-fg-muted hover:bg-surface-2 hover:text-fg">Privacy</Link><Button variant="ghost" onClick={() => setGuide(true)}>Guide</Button><Button variant="secondary" onClick={() => void newSession()}>New session</Button></div>
+          <div className="text-fg-subtle"><span className="font-mono text-fg-muted" title="Only the last 4 characters are shown">{maskId(run)}</span> <span className="hidden sm:inline">· isolated · records removed by a cleanup job (typically within ~48 h, not guaranteed)</span></div>
+          <div className="flex items-center gap-2"><Link href="/privacy" className="rounded-md px-3 py-1.5 text-sm text-fg-muted hover:bg-surface-2 hover:text-fg">Privacy</Link><Button variant="ghost" onClick={() => setGuide(true)}>Guide</Button><Button variant="secondary" onClick={() => void newSession()}>New session</Button>{ending ? <span className="inline-flex items-center gap-1.5" role="group" aria-label="Confirm ending the session"><span className="text-fg-muted">Delete this session&apos;s data now?</span><Button variant="reject" onClick={() => { setEnding(false); void endSession(); }}>Delete</Button><Button variant="ghost" onClick={() => setEnding(false)}>Cancel</Button></span> : <Button variant="ghost" onClick={() => setEnding(true)}>End session</Button>}</div>
         </div>
         <main id="main" className="mx-auto max-w-6xl px-4 py-7 md:px-8">
           {notice && <div className="mb-4 flex items-start justify-between gap-3" role="status"><Notice tone="review">{notice}</Notice><Button variant="ghost" onClick={clearNotice}>Dismiss</Button></div>}
-          {error && <div className="mb-4" onClick={clearError}><ErrorNotice>{error}</ErrorNotice></div>}
+          {error && <div className="mb-4"><ErrorNotice><div className="font-medium">{error.title}</div><div className="mt-0.5 text-fg-muted">{error.message}</div>
+            <div className="mt-2 flex gap-2">{error.action === "new_session" && <Button variant="secondary" onClick={() => { clearError(); void newSession(); }}>Start a new session</Button>}<Button variant="ghost" onClick={clearError}>Dismiss</Button></div></ErrorNotice></div>}
           {children}
         </main>
       </div>

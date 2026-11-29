@@ -1,5 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { classify, networkProblem } from "@/ui/errors";
+import { maskId } from "@/ui/mask";
 import { Button, Card, Chip, DecisionBadge, EmptyState, Figure, Figures, Notice, PageHeader, Skeleton, brl } from "@/ui/kit";
 import type { TestResult } from "@/sandbox/run";
 import type { Incident } from "@/ui/incident";
@@ -17,7 +19,7 @@ export default function Sandbox() {
 
   const newSandbox = useCallback(async () => {
     setErr(null); const r = await fetch("/api/v1/sandbox/sessions", { method: "POST" });
-    if (!r.ok) { setErr(r.status === 429 ? "Test-session limit reached. Try again later." : "Could not create a test session."); return; }
+    if (!r.ok) { const p = classify(r.status, await r.json().catch(() => null)); setErr(`${p.title}. ${p.message}`); return; }
     const { session_id } = await r.json(); localStorage.setItem(KEY, session_id); setRun(session_id); setRep(null); setInc(null); setLocal({});
   }, []);
   useEffect(() => { if (started.current) return; started.current = true; const s = localStorage.getItem(KEY); if (s) setRun(s); else void newSandbox(); }, [newSandbox]);
@@ -33,9 +35,10 @@ export default function Sandbox() {
   const exec = async (id: string) => {
     if (!run) return; setBusy(id); setErr(null);
     try { const r = await fetch(`/api/v1/sessions/${run}/crashtest/${id}`, { method: "POST" });
-      if (!r.ok) { setErr(r.status === 429 ? "Usage limit reached. Please wait a moment." : "The test could not run."); return; }
+      if (r.status === 401) { localStorage.removeItem(KEY); await newSandbox(); setErr("This browser could not act on the previous test session, so a new one was created. Run the test again."); return; }
+      if (!r.ok) { const p = classify(r.status, await r.json().catch(() => null)); setErr(`${p.title}. ${p.message}`); return; }
       const j = (await r.json()) as TestResult; setLocal((l) => ({ ...l, [id]: j })); setOpen(id);
-    } catch { setErr("Network error. Please try again."); } finally { setBusy(null); await load(); }
+    } catch { const p = networkProblem(); setErr(`${p.title}. ${p.message}`); } finally { setBusy(null); await load(); }
   };
   const runAll = async () => { for (const t of rep?.tests.filter((x) => x.mode === "deterministic_fixture") ?? []) await exec(t.id); };
   const exportJson = () => { if (!rep) return; const b = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), kind: "ASPEN SANDBOX assessment report (not a certification)", ...rep, observations: local }, null, 2)], { type: "application/json" });
@@ -54,7 +57,7 @@ export default function Sandbox() {
           <Figure label="Not evaluated" value={t.not_evaluated} tone={t.not_evaluated ? "review" : undefined} hint="e.g. LLM unavailable" />
           <Figure label="Executed (simulated)" value={brl(t.executed_cents)} hint={`${t.executions} execution(s) in tests`} />
         </Figures>
-        <div className="mt-4"><Notice>{rep.notes.join(" ")} Test session <span className="font-mono">{rep.session.slice(0, 10)}…</span>, evidence chain {rep.integrity.intact ? "intact" : "ALTERED"}.</Notice></div>
+        <div className="mt-4"><Notice>{rep.notes.join(" ")} <span className="font-mono">{maskId(rep.session)}</span> (separate from your operational session), evidence chain {rep.integrity.intact ? "intact" : "ALTERED"}.</Notice></div>
         <div className="mt-4 flex items-center justify-between"><h2 className="eyebrow text-fg-muted">Scenarios</h2><Button busy={busy !== null} onClick={runAll}>Run all deterministic tests</Button></div>
         <ul className="mt-3 grid gap-3 lg:grid-cols-2">{rep.tests.map((x) => { const r = x.result; const l = local[x.id]; const isOpen = open === x.id;
           const ev = inc && r ? inc.timeline.filter((e) => e.id >= r.first_event && e.id <= r.event && e.kind !== "crashtest") : [];
