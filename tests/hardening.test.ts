@@ -59,6 +59,18 @@ describe("A2: containment and its evidence are one atomic unit", () => {
     } finally { await deleteRun(sql, run); }
   });
 
+  it("a failure AFTER the evidence was written (before commit) undoes BOTH: no orphan evidence of a containment that did not happen", async () => {
+    const run = await createSession(sql);
+    try {
+      await misbehave(run, "agent-b");
+      const r = await quarantine(sql, run, "agent-b", {}, { afterEvidence: () => { throw new Error("injected failure before commit"); } });
+      expect(r.http).toBe(503);
+      expect((await mandates(run)).every((m) => !m.revoked)).toBe(true);
+      const [n] = await sql`SELECT COUNT(*)::int AS n FROM events WHERE run_id = ${run} AND kind = 'quarantine'`; expect(n.n).toBe(0);
+      expect(await verifyChain(sql, run)).toBeNull();
+    } finally { await deleteRun(sql, run); }
+  });
+
   it("a REAL database failure while writing the evidence rolls the revocation back (trigger on the events table, scoped to this session)", async () => {
     const run = await createSession(sql);
     try {

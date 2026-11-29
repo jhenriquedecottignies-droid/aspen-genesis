@@ -2,8 +2,12 @@
 // Isolated throwaway sessions, fictitious data, simulated payments only.  usage: node scripts/convergence-validate.mjs <base-url> [out.json]
 import { writeFileSync } from "node:fs";
 const BASE = process.argv[2] ?? "http://localhost:3100", OUT = process.argv[3];
+// Cookie jar: the creating client holds each session's ADMIN CAPABILITY (HttpOnly cookie), exactly like a browser. Bodies are sent as JSON.
+const LOCAL_IP = /localhost|127\.0\.0\.1/.test(BASE) ? `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}` : null;   // local runs get their own rate-limit bucket
+const JAR = new Map(); const withJar = (init = {}) => { const h = { ...(init.headers ?? {}) }; if (JAR.size && !h.cookie) h.cookie = [...JAR].map(([k, v]) => `${k}=${v}`).join("; "); if (init.body && !h["content-type"]) h["content-type"] = "application/json"; if (LOCAL_IP && !h["x-forwarded-for"]) h["x-forwarded-for"] = LOCAL_IP; return { ...init, headers: h }; };
+const keep = (r) => { for (const c of r.headers.getSetCookie?.() ?? []) { const [kv] = c.split(";"); const i = kv.indexOf("="); if (i > 0) JAR.set(kv.slice(0, i).trim(), kv.slice(i + 1).trim()); } };
 const R = [];
-const call = async (path, init) => { const t0 = performance.now(); const r = await fetch(BASE + path, init); const ct = r.headers.get("content-type") ?? ""; const j = ct.includes("json") ? await r.json() : null; const txt = j ? null : await r.text(); return { status: r.status, j, txt, ms: Math.round(performance.now() - t0), h: r.headers }; };
+const call = async (path, init) => { const t0 = performance.now(); const r = await fetch(BASE + path, withJar(init)); keep(r); const ct = r.headers.get("content-type") ?? ""; const j = ct.includes("json") ? await r.json() : null; const txt = j ? null : await r.text(); return { status: r.status, j, txt, ms: Math.round(performance.now() - t0), h: r.headers }; };
 const rec = (id, name, ok, detail) => { R.push({ id, name, ok, detail }); console.log(`${ok ? "PASS" : "FAIL"} ${id} ${name} — ${detail}`); };
 const post = (p, body, headers) => call(`/api/v1/${p}`, { method: "POST", body: body ? JSON.stringify(body) : undefined, headers });
 const get = (p) => call(`/api/v1/${p}`);
@@ -41,6 +45,18 @@ rec("BLACKBOX secrets", "no credentials or JWS in the response", !/agc_|eyJ[A-Za
 rec("BLACKBOX 404", "unknown session", (await get("sessions/s_nonexistent000/incident")).status === 404, "404");
 const f = await get(`sessions/${S}/incident?agent=agent-b&decision=DENY`); rec("BLACKBOX filters", "filters narrow the timeline", f.j.timeline.length > 0 && f.j.timeline.every((e) => e.agent_id === "agent-b" && e.decision === "DENY"), `${f.j.timeline.length} rows`);
 
+// Order 014 controls: administrative capability, cross-site and content-type guards, alert integrity, session ending
+const raw = async (path, init) => { const r = await fetch(BASE + path, init); const j = (r.headers.get("content-type") ?? "").includes("json") ? await r.json().catch(() => null) : null; return { status: r.status, j }; };
+const S2 = (await post("sessions")).j.session_id; for (const st of ["authority", "legit", "attempts"]) await post(`sessions/${S2}/convergence/${st}`);
+const jb = (b) => JSON.stringify(b); const JH = { "content-type": "application/json" };
+rec("ADMIN none", "mutation without the admin capability ⇒ 401 (the session id alone only reads)", (await raw(`/api/v1/sessions/${S2}/quarantine`, { method: "POST", headers: JH, body: jb({ agent_id: "agent-b" }) })).status === 401, "401");
+rec("ADMIN read", "the session id alone can still read", (await raw(`/api/v1/sessions/${S2}/incident`)).status === 200, "200");
+rec("CSRF site", "cross-site request refused even with the capability", (await call(`/api/v1/sessions/${S2}/quarantine`, { method: "POST", headers: { ...JH, "sec-fetch-site": "cross-site" }, body: jb({ agent_id: "agent-b" }) })).status === 403, "403");
+rec("CSRF origin", "foreign Origin refused", (await call(`/api/v1/sessions/${S2}/quarantine`, { method: "POST", headers: { ...JH, origin: "https://evil.example" }, body: jb({ agent_id: "agent-b" }) })).status === 403, "403");
+rec("CSRF type", "text/plain body refused (415)", (await call(`/api/v1/sessions/${S2}/quarantine`, { method: "POST", headers: { "content-type": "text/plain" }, body: jb({ agent_id: "agent-b" }) })).status === 415, "415");
+const forged = await post(`sessions/${S2}/quarantine`, { agent_id: "agent-b", alert_id: "R5:agent-b:999999999" }); rec("ALERT forged", "invented alert id refused (422) and nothing revoked", forged.status === 422 && forged.j.error === "ALERT_NOT_FOUND", `${forged.status} ${forged.j?.error}`);
+const del0 = await raw(`/api/v1/sessions/${S2}`, { method: "DELETE" }); rec("END no cap", "ending a session needs the capability", del0.status === 401, "401");
+const del = await call(`/api/v1/sessions/${S2}`, { method: "DELETE" }); rec("END", "ending a session deletes it", del.status === 200 && (await get(`sessions/${S2}`)).status === 404, `${del.status} then 404`);
 const bad = R.filter((x) => !x.ok); console.log(`\n${R.length - bad.length}/${R.length} passed`);
 if (OUT) writeFileSync(OUT, JSON.stringify({ base: BASE, at: new Date().toISOString(), total: R.length, failed: bad.length, results: R }, null, 2));
 process.exit(bad.length ? 1 : 0);

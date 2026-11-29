@@ -14,7 +14,7 @@ export type QuarantineResult =
 
 export const QUARANTINE_SCOPE = "Revokes the mandates this agent holds (and everything delegated from them) in THIS session. It does not rotate or disable the agent's credential and does not affect any capability outside ASPEN.";
 /** Test hooks (never set in production code). `beforeEvidence` runs after the revocation and before the evidence is written, inside the transaction. */
-export type QuarantineDeps = { beforeEvidence?: (tx: Tx) => Promise<void> | void };
+export type QuarantineDeps = { beforeEvidence?: (tx: Tx) => Promise<void> | void; afterEvidence?: (tx: Tx) => Promise<void> | void };
 
 /**
  * Supervised Digital Quarantine. IMMUNE decides WHAT to contain (policy); PASSPORT revokes (`revokeInTx`, the only revocation implementation);
@@ -69,6 +69,7 @@ export async function quarantine(sql: Sql, run: string, agentId: string, opts: {
           summary: `supervised quarantine of ${agentId}: revoked ${r.cascade} mandate(s) from ${r.label ?? r.id.slice(0, 8)}` + (opts.alert_id ? ` · alert ${opts.alert_id}` : "") +
             (skipped.length ? ` · NOT revoked (shared authority): ${skipped.map((s) => s.label ?? s.id.slice(0, 8)).join(", ")}` : "") +
             (collateral.size ? ` · collateral: ${Array.from(collateral).join(", ")}` : "") }));
+      await deps.afterEvidence?.(tx);                                                                 // test hook: a failure here must undo BOTH the revocation and the evidence
       return { http: 200, already_contained: false, revoked, skipped_shared: skipped, collateral_agents: Array.from(collateral), scope: QUARANTINE_SCOPE, evidence: { recorded: true, event_ids } };
     });
   } catch {

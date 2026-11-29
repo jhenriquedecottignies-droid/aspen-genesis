@@ -2,8 +2,12 @@
 // usage: node scripts/prod-validate.mjs https://aspen-genesis.vercel.app  [out.json]
 import { writeFileSync } from "node:fs";
 const BASE = process.argv[2] ?? "https://aspen-genesis.vercel.app", OUT = process.argv[3];
+// Cookie jar: the creating client holds each session's ADMIN CAPABILITY (HttpOnly cookie), exactly like a browser. Bodies are sent as JSON.
+const LOCAL_IP = /localhost|127\.0\.0\.1/.test(BASE) ? `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${1 + Math.floor(Math.random() * 250)}` : null;   // local runs get their own rate-limit bucket
+const JAR = new Map(); const withJar = (init = {}) => { const h = { ...(init.headers ?? {}) }; if (JAR.size && !h.cookie) h.cookie = [...JAR].map(([k, v]) => `${k}=${v}`).join("; "); if (init.body && !h["content-type"]) h["content-type"] = "application/json"; if (LOCAL_IP && !h["x-forwarded-for"]) h["x-forwarded-for"] = LOCAL_IP; return { ...init, headers: h }; };
+const keep = (r) => { for (const c of r.headers.getSetCookie?.() ?? []) { const [kv] = c.split(";"); const i = kv.indexOf("="); if (i > 0) JAR.set(kv.slice(0, i).trim(), kv.slice(i + 1).trim()); } };
 const R = []; const sessions = [];
-const call = async (path, init) => { const t0 = performance.now(); const r = await fetch(BASE + path, init); let j = null, txt = null; const ct = r.headers.get("content-type") ?? ""; if (ct.includes("json")) j = await r.json().catch(() => null); else txt = await r.text(); return { status: r.status, j, txt, ms: Math.round(performance.now() - t0) }; };
+const call = async (path, init) => { const t0 = performance.now(); const r = await fetch(BASE + path, withJar(init)); keep(r); let j = null, txt = null; const ct = r.headers.get("content-type") ?? ""; if (ct.includes("json")) j = await r.json().catch(() => null); else txt = await r.text(); return { status: r.status, j, txt, ms: Math.round(performance.now() - t0) }; };
 const rec = (id, name, ok, detail, mode, ms) => { R.push({ id, name, ok, mode, ms, detail }); console.log(`${ok ? "PASS" : "FAIL"} ${id} ${name} [${mode}]${ms != null ? " " + ms + " ms" : ""} — ${detail}`); };
 const newSession = async () => { const r = await call("/api/v1/sessions", { method: "POST" }); sessions.push(r.j.session_id); return r.j.session_id; };
 const state = async (s) => (await call(`/api/v1/sessions/${s}`)).j;

@@ -35,7 +35,7 @@ export default function Blackbox() {
           <Card title="Timeline" right={<div className="flex flex-wrap items-center gap-2">
             {sel("fa", "Agent", agent, setAgent, data.facets.agents)}{sel("fd", "Decision", decision, setDecision, data.facets.decisions)}{sel("fk", "Kind", kind, setKind, data.facets.kinds)}{sel("fo", "Operation", operation, setOperation, data.facets.operations)}</div>}>
             <div className="mb-4 rounded-md border border-line bg-surface-2 p-3"><label htmlFor="tm" className="eyebrow text-fg-muted">Time machine</label>
-              <input id="tm" type="range" min={0} max={ids.length} value={pos} onChange={(e) => { const p = Number(e.target.value); setUpto(p >= ids.length ? undefined : p === 0 ? 0 : ids[p - 1]); }} className="mt-2 w-full accent-[var(--color-accent)]" aria-valuetext={upto === undefined ? "now" : `after event ${upto}`} />
+              <input id="tm" type="range" min={0} max={ids.length} value={pos} onChange={(e) => { const p = Number(e.target.value); setUpto(p >= ids.length ? undefined : p === 0 ? 0 : ids[p - 1]); }} className="mt-2 h-6 w-full cursor-pointer accent-[var(--color-accent)]" aria-valuetext={upto === undefined ? "now" : `after event ${upto}`} />
               <div className="mt-1 flex justify-between text-[11px] text-fg-subtle"><span>before anything</span><span>{upto === undefined ? "now (all events)" : `after event #${upto}`}</span></div></div>
             {data.timeline.length === 0 ? <EmptyState title="No events match these filters" hint="Clear a filter or move the time machine forward." /> : (
               <ol className="relative space-y-2 border-l border-line pl-4">{data.timeline.map((e) => { const c = e.consequence ? CONSEQ[e.consequence] : null; const isOpen = open === e.id;
