@@ -10,10 +10,11 @@ const STEPS = [
   { eyebrow: "The problem", title: "Agents can each stay under the limit and still overspend together.", body: "Per-request limits do not see the whole picture. Three agents can each pay under their cap and, together, exceed what the owner ever authorized. Delegation can also quietly widen an agent's permissions." },
   { eyebrow: "ASPEN PASSPORT · Identity & Authority", title: "Authority that can only shrink.", body: "PASSPORT gives each agent a signed credential and a mandate. When an agent delegates, the child can never hold more than its parent: scope, limit, budget and expiry." },
   { eyebrow: "ASPEN SENTINEL · Runtime Authorization", title: "Every action is decided before it executes.", body: "SENTINEL sits at the Digital Trust Border. It checks identity, signature, scope, limits and one atomic budget for the whole chain, then answers ALLOW, DENY or REVIEW. Payments here are simulated." },
-  { eyebrow: "Start", title: "See it in one click.", body: "Three agents race to pay R$ 4,000 each against a single R$ 10,000 authority. Two succeed; the third is blocked. No LLM, no cost." },
+  { eyebrow: "ASPEN SANDBOX · IMMUNE · BLACKBOX", title: "Test before trust. Detect, contain, prove.", body: "SANDBOX runs adversarial tests against the real engines. IMMUNE watches the recorded events for patterns and lets a human quarantine an agent. BLACKBOX rebuilds what happened from the evidence trail. First functional versions (v0.1)." },
+  { eyebrow: "Start", title: "Watch one authority travel through all five products.", body: "The integrated demonstration takes about a minute: a human grants limited authority, an agent oversteps, SENTINEL blocks it, IMMUNE raises an alert, you confirm a quarantine, and BLACKBOX reconstructs the incident. Fixture agents, simulated payments." },
 ];
 export function Onboarding({ onClose }: { onClose: () => void }) {
-  const [i, setI] = useState(0); const { runScenario, busy } = useSession(); const router = useRouter(); const ref = useRef<HTMLDivElement>(null);
+  const [i, setI] = useState(0); const router = useRouter(); const ref = useRef<HTMLDivElement>(null);
   // Focus trap: focus moves into the dialog, Tab/Shift+Tab cycle inside it, Escape closes, focus returns to the opener. The page behind is inert.
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null; ref.current?.focus();
@@ -30,7 +31,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
     return () => { window.removeEventListener("keydown", k); opener?.focus?.(); };
   }, [onClose]);
   const s = STEPS[i]; const last = i === STEPS.length - 1;
-  const go = async () => { await runScenario(5); onClose(); router.push("/"); };
+  const go = () => { onClose(); router.push("/convergence"); };
   return (
     <div className="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-canvas/90 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="ob-title">
       <div ref={ref} tabIndex={-1} className="my-auto w-full max-w-xl rounded-lg border border-line-strong bg-surface-1 p-6 outline-none md:p-8">
@@ -45,7 +46,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
           <div className="flex gap-2">
             <Button variant="ghost" onClick={onClose}>Skip</Button>
             {i > 0 && <Button variant="secondary" onClick={() => setI(i - 1)}>Back</Button>}
-            {last ? <Button onClick={go} busy={!!busy}>Run the demo</Button> : <Button onClick={() => setI(i + 1)}>Next</Button>}
+            {last ? <Button onClick={go}>Open the integrated demo</Button> : <Button onClick={() => setI(i + 1)}>Next</Button>}
           </div>
         </div>
       </div>

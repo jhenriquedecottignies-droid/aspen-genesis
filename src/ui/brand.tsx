@@ -10,15 +10,16 @@ export const BRAND = { name: "ASPEN", edition: "Genesis", descriptor: "The Trust
 /** Brand architecture: ASPEN is the Master Brand; the five products share its identity (no independent brands). Names are fixed by the founder. */
 export const MASTER_BRAND = { id: "aspen", name: "ASPEN", role: "Master Brand" } as const;
 /**
- * Only PASSPORT and SENTINEL are functional in this version. SANDBOX, IMMUNE and BLACKBOX belong to the future strategic vision:
- * `functional: false` products are never rendered as product screens or fake interfaces.
+ * All five products exist in this version at a first functional level (v0.1 "minimal functional"): each has a working screen, real engines/data and tests.
+ * They are not equally mature: PASSPORT and SENTINEL are the deepest; SANDBOX, IMMUNE and BLACKBOX are first versions. Digital Risk Twin is NOT a product
+ * and is not implemented (see the Authority & Exposure figures on the Command Center, which only read existing data).
  */
 export const PRODUCTS = [
-  { id: "passport", name: "PASSPORT", displayName: "ASPEN PASSPORT", role: "Identity & Authority", functional: true },
-  { id: "sentinel", name: "SENTINEL", displayName: "ASPEN SENTINEL", role: "Runtime Authorization", functional: true },
-  { id: "sandbox", name: "SANDBOX", displayName: "ASPEN SANDBOX", role: "Simulation & Testing", functional: false },
-  { id: "immune", name: "IMMUNE", displayName: "ASPEN IMMUNE", role: "Detection & Containment", functional: false },
-  { id: "blackbox", name: "BLACKBOX", displayName: "ASPEN BLACKBOX", role: "Evidence & Forensics", functional: false },
+  { id: "sandbox", name: "SANDBOX", displayName: "ASPEN SANDBOX", role: "Test Before Trust", phase: "Before", href: "/sandbox", functional: true },
+  { id: "passport", name: "PASSPORT", displayName: "ASPEN PASSPORT", role: "Identity & Authority", phase: "Identity", href: "/passport", functional: true },
+  { id: "sentinel", name: "SENTINEL", displayName: "ASPEN SENTINEL", role: "Runtime Authorization", phase: "Runtime", href: "/sentinel", functional: true },
+  { id: "immune", name: "IMMUNE", displayName: "ASPEN IMMUNE", role: "Detection & Containment", phase: "Response", href: "/immune", functional: true },
+  { id: "blackbox", name: "BLACKBOX", displayName: "ASPEN BLACKBOX", role: "Evidence & Forensics", phase: "Forensics", href: "/blackbox", functional: true },
 ] as const;
 
 export const ASSET_PATHS = {

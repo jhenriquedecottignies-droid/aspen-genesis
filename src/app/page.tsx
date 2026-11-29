@@ -4,12 +4,15 @@ import { useState } from "react";
 import { useSession } from "@/ui/session";
 import { AuthorityBar, BudgetBar, Button, Card, Chip, DecisionBadge, EmptyState, Eyebrow, Figure, Figures, PageHeader, Skeleton, SourceBadge, Table, brl, time, REASON } from "@/ui/kit";
 import { PRODUCTS } from "@/ui/brand";
+import { TrustBorder } from "@/ui/border";
+import { useImmune } from "@/ui/immune";
 
 const modeChip = (m: string) => m === "real_llm" ? <Chip tone="accent">REAL LLM</Chip> : m === "deterministic_fallback" ? <Chip tone="review">FALLBACK</Chip> : <Chip>NOT INVOKED</Chip>;
 const SCEN = ["Legitimate agent, authorized operation", "Unknown agent at the Digital Trust Border", "Action outside permissions", "Improper authority amplification (delegation)", "Three agents, shared R$ 10,000 budget", "Duplicate execution attempt", "Revoked and expired mandates", "Operation held for human review (approve or reject in Authorization Center)"];
 
 export default function CommandCenter() {
   const { state, busy, runScenario, runFlow, lastFlow, lastScenario, loading } = useSession();
+  const { data: immune } = useImmune();
   const [base, setBase] = useState<number | null>(null);
   const actions = (state?.events ?? []).filter((e) => e.kind === "action" || e.kind === "delegation");
   const n = (d: string) => actions.filter((e) => e.decision === d).length;
@@ -19,6 +22,11 @@ export default function CommandCenter() {
   return (
     <>
       <PageHeader eyebrow="ASPEN · Build autonomy. Preserve control." title="Command Center" subtitle="Agents act, ASPEN decides. See how much authority was granted, used and preserved, and what every agent did. All figures are read live from your isolated session." />
+      <section aria-labelledby="border" className="mb-6">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><span className="rule-accent" /><h2 id="border" className="eyebrow text-fg">Digital Trust Border · the latest decision, end to end</h2></div>
+          <Link href="/convergence" className="inline-block rounded-md bg-fg px-3.5 py-2 text-sm font-semibold text-canvas hover:bg-white">Integrated demonstration →</Link></div>
+        <TrustBorder />
+      </section>
       <section aria-labelledby="demos" className="mb-5">
         <div className="mb-3 flex items-center gap-3"><span className="rule-accent" /><h2 id="demos" className="eyebrow text-fg">Start here · three demonstrations</h2></div>
         <div className="grid gap-4 lg:grid-cols-3">
@@ -54,7 +62,7 @@ export default function CommandCenter() {
       </section>
 
       <section aria-labelledby="authority" className="mb-5">
-        <div className="mb-3 flex items-center gap-3"><span className="rule-accent" /><h2 id="authority" className="eyebrow text-fg">Authority · granted, used, preserved</h2></div>
+        <div className="mb-3 flex items-center gap-3"><span className="rule-accent" /><h2 id="authority" className="eyebrow text-fg">Authority &amp; exposure · granted, used, preserved</h2></div>
         {loading && !state ? <Skeleton className="h-44" /> : (
           <div className="grid items-start gap-5 lg:grid-cols-5">
             <Card className="lg:col-span-3">
@@ -65,6 +73,12 @@ export default function CommandCenter() {
                 <Figure label="Decisions" value={actions.length} hint={<span><span className="text-allow">{n("ALLOW")} allow</span> · <span className="text-deny">{n("DENY")} deny</span> · <span className="text-review">{n("REVIEW")} review</span></span>} />
                 <Figure label="Executed (simulated)" value={state?.executed.count ?? 0} hint={brl(used) + " in total"} />
                 <Figure label="Evidence trail" value={state?.trail_intact === false ? "Altered" : "Intact"} tone={state?.trail_intact === false ? "deny" : "allow"} hint="hash-chained per session" />
+              </Figures></div>
+              <div className="mt-3"><Figures cols={4}>
+                <Figure label="Agents with authority" value={new Set((state?.mandates ?? []).filter((m) => !m.revoked).map((m) => m.agent_id)).size} hint="hold at least one active mandate" />
+                <Figure label="Revoked mandates" value={(state?.mandates ?? []).filter((m) => m.revoked).length} tone={(state?.mandates ?? []).some((m) => m.revoked) ? "review" : undefined} hint="authority withdrawn" />
+                <Figure label="Operations blocked" value={n("DENY")} tone={n("DENY") ? "deny" : undefined} hint="refused before execution" />
+                <Figure label="Agents quarantined" value={immune?.counts.quarantines ?? 0} tone={immune?.counts.quarantines ? "allow" : undefined} hint="supervised containment" />
               </Figures></div>
             </Card>
             <Card title="Agent activity" className="lg:col-span-2" right={<span className="text-xs text-fg-subtle">{state?.agents.length ?? 0} agents · {state?.agents.filter((a) => a.kind === "llm").length ?? 0} real LLM</span>}>
@@ -94,10 +108,15 @@ export default function CommandCenter() {
           <ul className="space-y-1.5">{lastScenario.steps.map((s, i) => (<li key={i} className="flex flex-wrap items-center gap-2 text-sm"><span className={s.ok ? "text-allow" : "text-deny"} aria-label={s.ok ? "as expected" : "not as expected"}>{s.ok ? "✓" : "✗"}</span><DecisionBadge decision={s.decision} size="sm" /><span>{s.label}</span><span className="text-fg-subtle">— {REASON[s.reason_code]?.label ?? s.reason_code}{s.note ? ` · ${s.note}` : ""}</span></li>))}</ul></div>}
       </Card>
       <section aria-labelledby="platform" className="mt-8">
-        <div className="mb-3 flex items-center gap-3"><span className="rule-accent" /><h2 id="platform" className="eyebrow text-fg">The ASPEN platform</h2></div>
-        <ul className="grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2 lg:grid-cols-5">{PRODUCTS.map((p) => (
-          <li key={p.id} className="bg-surface-1 p-4"><div className={`text-sm font-semibold tracking-wide ${p.functional ? "" : "text-fg-muted"}`}>{p.displayName}</div><div className={`mt-0.5 text-xs ${p.functional ? "text-fg-muted" : "text-fg-subtle"}`}>{p.role}</div>
-            <div className="mt-3">{p.functional ? <Chip tone="allow">IN THIS VERSION</Chip> : <Chip>ROADMAP</Chip>}</div></li>))}</ul>
+        <div className="mb-3 flex flex-wrap items-center gap-3"><span className="rule-accent" /><h2 id="platform" className="eyebrow text-fg">One infrastructure · five products</h2><span className="text-xs text-fg-subtle">first functional versions (v0.1); live figures read from this session</span></div>
+        <ul className="grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2 lg:grid-cols-5">{PRODUCTS.map((p) => {
+          const ms = state?.mandates ?? []; const live: Record<string, string> = {
+            sandbox: "8 crash tests · test sessions are separate", passport: `${ms.length} mandates · ${ms.filter((m) => m.revoked).length} revoked`,
+            sentinel: `${n("ALLOW")} allow · ${n("DENY")} deny · ${n("REVIEW")} review`, immune: immune ? `${immune.counts.violations} violations · ${immune.counts.alerts} alerts · ${immune.counts.quarantines} quarantined` : "…",
+            blackbox: state ? `${state.events.length} events · chain ${state.trail_intact ? "intact" : "ALTERED"}` : "…" };
+          return (<li key={p.id} className="bg-surface-1"><Link href={p.href} className="block p-4 transition hover:bg-surface-2 focus-visible:bg-surface-2"><div className="eyebrow text-fg-subtle">{p.phase}</div><div className="mt-1 text-sm font-semibold tracking-wide">{p.displayName}</div><div className="mt-0.5 text-xs text-fg-muted">{p.role}</div>
+            <div className="mt-3 text-xs tabular-nums text-fg-muted">{live[p.id]}</div></Link></li>); })}</ul>
+        <p className="mt-2 text-[11px] text-fg-subtle">Authority &amp; Exposure here only reads existing data (mandates, decisions, quarantines). It is not a Digital Risk Twin, which remains on the roadmap.</p>
       </section>
     </>
   );

@@ -41,3 +41,7 @@ body { background: var(--color-canvas); color: var(--color-fg); font-family: var
 @keyframes shimmer { 0% { opacity: .45 } 50% { opacity: .9 } 100% { opacity: .45 } }
 .skeleton { background: var(--color-surface-3); border-radius: var(--radius-md); animation: shimmer 1.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } * { scroll-behavior: auto !important; } }
+/* Reveal: used only when a REAL state change replaces content (new latest decision). Disabled for reduced motion. */
+@keyframes reveal { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+.reveal { animation: reveal .35s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }
