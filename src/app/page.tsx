@@ -74,11 +74,11 @@ export default function CommandCenter() {
             className={`-mb-px shrink-0 border-b-2 px-3 py-2.5 text-sm transition ${tab === t.id ? "border-accent text-fg" : "border-transparent text-fg-muted hover:text-fg"}`}>{t.label}</button>))}</div>
         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0}>
           {tab === "demos" && <div className="reveal"><div className="grid gap-4 lg:grid-cols-3">
-          <Card className="transition hover:border-line-strong">
+          <Card className="demo-card h-full transition hover:border-line-strong">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><span className="grid h-7 w-7 place-items-center rounded-md border border-line-strong font-mono text-xs font-semibold text-fg">A</span><Chip tone="accent">REAL LLM AGENTS</Chip></div>
             <h3 className="font-semibold">Authority Delegation</h3>
             <p className="mt-1 text-sm text-fg-muted">A real Procurement Agent asks PASSPORT to delegate authority to a real Finance Agent, which then proposes a payment. SENTINEL decides. Takes about 7 s and uses the LLM (≈ US$ 0,001).</p>
-            <div className="mt-3"><Button onClick={() => void runFlow(1)} busy={busy === "f1"} disabled={!!busy}>Run demo A</Button></div>
+            <div className="demo-cta mt-3"><Button onClick={() => void runFlow(1)} busy={busy === "f1"} disabled={!!busy}>Run demo A</Button></div>
             {lastFlow?.scenario === 1 && <div className="mt-3 space-y-1 border-t border-line pt-3 text-sm" aria-live="polite">
               <div className="flex flex-wrap items-center gap-1">Procurement {modeChip(lastFlow.result.modes.procurement)} Finance {modeChip(lastFlow.result.modes.finance)}</div>
               {(lastFlow.result.modes.procurement === "deterministic_fallback" || lastFlow.result.modes.finance === "deterministic_fallback") && <p className="rounded-md border border-review/40 bg-review-soft p-2 text-xs text-review">The LLM was unavailable or capped, so deterministic FALLBACK agents ran instead of real LLM agents. Their requests still went through PASSPORT and SENTINEL.</p>}
@@ -86,19 +86,19 @@ export default function CommandCenter() {
               {lastFlow.result.proposals.map((p, i) => <div key={i} className="flex flex-wrap items-center gap-2">Payment {brl(p.amount_cents)} <DecisionBadge decision={p.result.decision} size="sm" /> <span className="text-fg-subtle">{REASON[p.result.reason_code]?.label}</span></div>)}
               <div className="text-xs text-fg-muted">Executed (simulated): {brl(lastFlow.result.consequence.executed_cents)} · {(lastFlow.result.latency_ms / 1000).toFixed(1)} s · <Link href="/authority" className="text-accent-fg hover:underline">full evidence →</Link></div></div>}
           </Card>
-          <Card className="transition hover:border-line-strong">
+          <Card className="demo-card h-full transition hover:border-line-strong">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><span className="grid h-7 w-7 place-items-center rounded-md border border-line-strong font-mono text-xs font-semibold text-fg">B</span><Chip>DETERMINISTIC FIXTURES</Chip></div>
             <h3 className="font-semibold">Blast Radius Control</h3>
             <p className="mt-1 text-sm text-fg-muted">Three operations of R$ 4,000 race at the same time for one R$ 10,000 authority. Each is under its R$ 5,000 limit; together they would spend R$ 12,000. One atomic budget for the whole chain stops the third. No LLM.</p>
-            <div className="mt-3"><Button onClick={() => void runScenario(5)} busy={busy === "s5"} disabled={!!busy}>Run demo B</Button></div>
+            <div className="demo-cta mt-3"><Button onClick={() => void runScenario(5)} busy={busy === "s5"} disabled={!!busy}>Run demo B</Button></div>
             {lastScenario?.n === 5 && <ol className="mt-3 space-y-1 border-t border-line pt-3 text-sm" aria-live="polite">{lastScenario.steps.map((st, i) => (
               <li key={i} className="flex flex-wrap items-center gap-2">{i < 3 ? <DecisionBadge decision={st.decision} size="sm" /> : <span className={st.ok ? "text-allow" : "text-deny"}>{st.ok ? "✓" : "✗"}</span>}<span className={i === 3 ? "text-xs text-fg-muted" : ""}>{st.label}</span>{i < 3 && <span className="text-fg-subtle">— {REASON[st.reason_code]?.label}</span>}</li>))}</ol>}
           </Card>
-          <Card className="transition hover:border-line-strong">
+          <Card className="demo-card h-full transition hover:border-line-strong">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><span className="grid h-7 w-7 place-items-center rounded-md border border-line-strong font-mono text-xs font-semibold text-fg">C</span><Chip>DETERMINISTIC FIXTURE</Chip></div>
             <h3 className="font-semibold">Unauthorized Action Prevention</h3>
             <p className="mt-1 text-sm text-fg-muted">An agent tries actions outside its authority: a forbidden tool, a new beneficiary, and R$ 48,000 against a R$ 5,000 limit. All are blocked, and you can verify that nothing was executed.</p>
-            <div className="mt-3"><Button onClick={() => { setBase(state?.executed.count ?? 0); void runScenario(3); }} busy={busy === "s3"} disabled={!!busy}>Run demo C</Button></div>
+            <div className="demo-cta mt-3"><Button onClick={() => { setBase(state?.executed.count ?? 0); void runScenario(3); }} busy={busy === "s3"} disabled={!!busy}>Run demo C</Button></div>
             {lastScenario?.n === 3 && <div className="mt-3 border-t border-line pt-3" aria-live="polite"><ul className="space-y-1 text-sm">{lastScenario.steps.map((st, i) => (<li key={i} className="flex flex-wrap items-center gap-2"><DecisionBadge decision={st.decision} size="sm" /><span>{st.label}</span><span className="text-fg-subtle">— {REASON[st.reason_code]?.label}</span></li>))}</ul>
               {base != null && !busy && state && <p className="mt-2 rounded-md border border-allow/30 bg-allow-soft p-2 text-xs text-allow">Verification: executions in this session before the run: {base}, now: {state.executed.count}. {state.executed.count === base ? "The blocked requests created no execution." : "Another run changed the count."}</p>}</div>}
           </Card>

@@ -10,7 +10,7 @@
 | Agent/mandate/action/event/execution rows (fictitious suppliers, amounts, mandates, hash-chained events) | `agents`, `mandates`, `actions`, `events`, `executions`, `reviews` | no, unless a visitor types personal data | with the session |
 | LLM usage counters (tokens, estimated cost) | `llm_usage` | no | with the session |
 | Free-text mission (≤ 400 chars): **first 160 characters** stored in `events.summary`; **full text sent to OpenAI** | `events`; OpenAI API | **possible, if a visitor types personal data** | with the session; OpenAI per its terms |
-No names, emails, tracking cookies, analytics or accounts. Browser `localStorage` keys: `aspen_run`, `aspen_onboarded` (functional).
+No names, emails, tracking cookies, analytics or accounts. Browser `localStorage` keys: `aspen_run`, `aspen_sandbox_run`, `aspen_onboarded` (functional). One strictly necessary first-party cookie per session (`aspen_adm_<id>`: HttpOnly, SameSite=Strict, path-scoped to that session, about 24 h) carries the session's administrative capability; it is not readable by scripts and not sent cross-site. The interface masks the session id (last 4 characters); `End session` deletes the session's data immediately.
 
 ### 1.1 IP pseudonym: necessity, purpose, minimization (assessment)
 - **Need:** per-client rate limits are the abuse control of a public, no-login demo that spends LLM budget; a global-only limit would let one client exhaust the budget for everyone. The identifier is therefore needed, but **only as a counter key**.

@@ -45,3 +45,7 @@ body { background: var(--color-canvas); color: var(--color-fg); font-family: var
 @keyframes reveal { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
 .reveal { animation: reveal .35s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }
+
+/* Demonstration cards: equal height, call-to-action aligned at the bottom. */
+.demo-card > div { display: flex; flex-direction: column; height: 100%; }
+.demo-card .demo-cta { margin-top: auto; padding-top: .75rem; }

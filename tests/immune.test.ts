@@ -29,6 +29,12 @@ async function misbehave(run: string, agent: string) {
 }
 
 describe("IMMUNE detection (pure)", () => {
+  it("MIXED case: ordinary budget exhaustion never counts toward a pattern (BUDGET_EXCEEDED + only two real violation kinds must NOT raise R5; a third real kind does)", () => {
+    const base = [ev(1, "a", "BUDGET_EXCEEDED"), ev(2, "a", "TOOL_NOT_ALLOWED"), ev(3, "a", "BUDGET_EXCEEDED"), ev(4, "a", "RECIPIENT_NOT_ALLOWED"), ev(5, "a", "BUDGET_EXCEEDED")];
+    expect(detect(base)).toEqual([]);                                                       // 2 violation kinds + 3 budget refusals: no alert
+    const withThird = detect([...base, ev(6, "a", "PER_TX_LIMIT_EXCEEDED")]);
+    expect(withThird.map((x) => x.rule)).toEqual(["R5"]); expect(withThird[0].evidence).toEqual([2, 4, 6]);   // evidence cites ONLY the real violations
+  });
   it("ordinary exhaustion (BUDGET_EXCEEDED) and ALLOW events are never alerts", () => {
     const evs = [ev(1, "a", "BUDGET_EXCEEDED"), ev(2, "a", "BUDGET_EXCEEDED"), ev(3, "a", "BUDGET_EXCEEDED"), ev(4, "a", "OK", 4000, { decision: "ALLOW" })];
     expect(detect(evs)).toEqual([]);

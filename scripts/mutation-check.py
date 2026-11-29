@@ -30,8 +30,11 @@ M = [
  ("M23","historical containment: later mandates change the classification","src/immune/load.ts","new Date(m.created_at as string).getTime() <= cut);","true);","tests/hardening.test.ts"),
  ("M24","snapshot as-of includes mandates issued later","src/blackbox/reconstruct.ts","const existed = (m: MandRow) => !cut || !m.created_at || new Date(m.created_at).getTime() <= cutDate;","const existed = (m: MandRow) => true;","tests/hardening.test.ts"),
 ]
+import os
+ONLY=set(filter(None,os.environ.get("ONLY","").split(",")))
 out=[]
 for mid,desc,f,old,new,t in M:
+    if ONLY and mid not in ONLY: continue
     s=open(f).read()
     if old not in s: out.append({"id":mid,"mutant":desc,"result":"SKIPPED (pattern not found)"}); print(mid,"SKIPPED"); continue
     open(f,'w').write(s.replace(old,new,1))

@@ -5,6 +5,7 @@ import { createSession, deleteRun, credentialFor, getState, buildChain } from ".
 import { handleAction } from "../src/sentinel/gateway";
 import { runScenario } from "../src/demo/scenarios";
 import { quarantine } from "../src/immune/quarantine";
+import { revokeInTx, revokeMandate } from "../src/passport/mandates";
 import { loadImmune } from "../src/immune/load";
 import { loadIncident } from "../src/blackbox/load";
 import { verifyChain } from "../src/core/events";
@@ -33,6 +34,30 @@ describe("A1: one canonical revocation (PASSPORT)", () => {
     const walk = (dir: string) => { for (const f of readdirSync(dir, { withFileTypes: true })) { const p = `${dir}/${f.name}`; if (f.isDirectory()) walk(p); else if (/\.(ts|tsx)$/.test(f.name) && /SET\s+revoked\s*=\s*true/i.test(readFileSync(p, "utf8"))) offenders.push(p); } };
     walk("src"); expect(offenders).toEqual(["src/passport/mandates.ts"]);
     expect(readFileSync("src/immune/quarantine.ts", "utf8")).toMatch(/revokeInTx\(/);
+  });
+});
+
+describe("A1 behaviour of the canonical primitive", () => {
+  it("revokeInTx revokes the roots AND every descendant, reports only what it changed, is idempotent and stays inside its session; revokeMandate delegates to it", async () => {
+    const a = await createSession(sql), b = await createSession(sql);
+    try {
+      const rootA = (await mandates(a)).find((m) => !m.parent_id)!;
+      const changed = await sql.begin((tx) => revokeInTx(tx, [rootA.id], { run: a }));
+      expect(changed.length).toBe((await mandates(a)).length); expect((await mandates(a)).every((m) => m.revoked)).toBe(true);           // whole tree, descendants included
+      expect(await sql.begin((tx) => revokeInTx(tx, [rootA.id], { run: a }))).toEqual([]);                                              // idempotent: nothing changed the second time
+      const rootB = (await mandates(b)).find((m) => !m.parent_id)!;
+      expect(await sql.begin((tx) => revokeInTx(tx, [rootB.id], { run: a }))).toEqual([]);                                              // a root from another session is ignored when scoped
+      expect((await mandates(b)).every((m) => !m.revoked)).toBe(true);
+      await revokeMandate(sql, rootB.id); expect((await mandates(b)).every((m) => m.revoked)).toBe(true);                                // the legacy entry point uses the same primitive
+    } finally { await deleteRun(sql, a); await deleteRun(sql, b); }
+  });
+  it("a confirmed shared-authority quarantine revokes the whole delegated tree through the primitive, and SENTINEL then refuses every holder", async () => {
+    const run = await createSession(sql);
+    try {
+      const r = await quarantine(sql, run, "agent-a", { include_shared: true }); expect(r.http).toBe(200);
+      expect((await mandates(run)).every((m) => m.revoked)).toBe(true);
+      for (const ag of ["agent-a", "agent-b", "agent-c"]) expect((await call(run, ag, await kid(run, ag), 100)).reason_code, ag).toBe("MANDATE_REVOKED");
+    } finally { await deleteRun(sql, run); }
   });
 });
 

@@ -32,6 +32,6 @@ export function TrustBorder() {
         {cells.map((c, i) => (<li key={c.k} className="relative bg-surface-1 p-4"><div className="eyebrow text-fg-subtle">{i + 1} · {c.k}</div><div className="mt-2">{c.body}</div>
           {i < cells.length - 1 && <span aria-hidden className="absolute -right-2 top-1/2 z-10 hidden -translate-y-1/2 text-fg-subtle lg:block">›</span>}</li>))}
       </ol>
-      <p className="mt-2 text-[11px] text-fg-subtle">Latest decision in this session (event #{e.id}). Open <Link href="/blackbox" className="text-accent-fg underline underline-offset-2">BLACKBOX</Link> to inspect any decision and its chain of authority.</p>
+      <p className="mt-2 text-[11px] text-fg-subtle">Latest decision in this session (event #{e.id}). <Link href="/blackbox" className="inline-block py-1.5 text-accent-fg underline underline-offset-2">Inspect it in BLACKBOX →</Link></p>
     </div>);
 }
