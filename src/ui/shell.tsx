@@ -39,7 +39,7 @@ function Shell({ children }: { children: ReactNode }) {
         </nav>
         <div className="hidden space-y-2 px-5 py-5 text-[11px] leading-relaxed text-fg-subtle md:block">
           <p><span className="text-fg-muted">Five products, v0.1:</span> first functional versions; PASSPORT and SENTINEL are the deepest. Digital Risk Twin is roadmap.</p>
-          <p>Prototype for evaluation. Payments are <b className="text-fg-muted">simulated</b>; no real money moves. Do not enter personal, financial or confidential data. <Link href="/privacy" className="text-accent-fg underline underline-offset-2 hover:text-fg">Privacy &amp; data</Link></p>
+          <p>Prototype for evaluation. Payments are <b className="text-fg-muted">simulated</b>; no real money moves. Do not enter personal, financial or confidential data. <Link href="/privacy" className="inline-block py-1.5 text-accent-fg underline underline-offset-2 hover:text-fg">Privacy &amp; data</Link></p>
         </div>
       </aside>
       <div className="min-w-0 flex-1">
