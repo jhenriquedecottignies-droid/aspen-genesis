@@ -47,4 +47,3 @@ public/_audit/
 # ASPEN: never commit backups, local audit harness or dumps
 *.dump
 /public/_audit/
-/aspen-backups/

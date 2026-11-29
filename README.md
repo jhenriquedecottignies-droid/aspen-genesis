@@ -1,88 +1,153 @@
-# ASPEN Genesis
+# ASPEN — Autonomy & Governance
 
-**The Trust Infrastructure for Autonomous Intelligence.** Genesis is the first integrated slice of two ASPEN products:
+**The Trust Infrastructure for Autonomous Intelligence.** &nbsp; *Build autonomy. Preserve control.*
 
-- **PASSPORT** — identity and authority for AI agents: signed *mandates* (JWS, Ed25519) that can only **shrink** when delegated.
-- **SENTINEL** — an execution firewall: every action an agent proposes is decided **ALLOW / DENY / REVIEW before anything executes**.
+AUTONOMY · GOVERNANCE
 
-> Hack Brasil 2026 · Cybersecurity track. Live demo: https://aspen-genesis.vercel.app (no login). Payments are **simulated**: no real money moves.
+Live demo (no login, **simulated payments**): **https://aspen-genesis.vercel.app**
 
-## The problem
+ASPEN gives autonomous AI agents an identity, a bounded authority and an accountable record. This repository is the first integrated slice, **ASPEN Genesis**, with two functional products: **PASSPORT** (identity and authority) and **SENTINEL** (runtime authorization).
 
-Agents that can spend money or call tools are usually guarded by per-request limits. Three agents can each stay under a R$ 5.000 limit and still spend R$ 12.000 of a R$ 10.000 authority — and delegation can quietly widen what an agent may do.
+> Evaluation prototype. Payments are simulated: no real money moves. Not a production-ready system for critical environments.
 
-## What Genesis demonstrates (and how it is verified)
+**Status labels used below:** `IMPLEMENTED` exists in code · `TESTED` covered by automated tests or the external validation script · `DEPLOYED` available in the live demo · `ROADMAP` not built.
 
-| Property | How |
+---
+
+## 1. The problem
+
+Agents that can spend money or call tools are usually guarded by per-request limits. Three agents can each stay under a R$ 5,000 limit and still spend R$ 12,000 of a R$ 10,000 authority; delegation can quietly widen what an agent is allowed to do; and a human approval that is not tied to the exact action can be reused for another one.
+
+## 2. The solution
+
+Authority starts with a human, is issued as a signed **mandate**, can only **shrink** when delegated, and is **conserved** across the whole delegation chain through one shared budget. Every action an agent proposes crosses a **gateway** that answers `ALLOW`, `DENY` or `REVIEW` *before* anything executes, and every outcome is recorded in a hash-chained trail.
+
+## 3. PASSPORT — identity & authority
+
+| Capability | Status |
 |---|---|
-| **One shared, atomic budget across the whole delegation chain** (sum of effects ≤ root authority) | every mandate in the chain is locked in a fixed order and debited in one transaction; DB `CHECK (consumed ≤ cap)`; 30 concurrent requests ⇒ exactly 10 executed |
-| **Authority only shrinks** (`child ⊆ parent`) | delegation is checked by PASSPORT; property test with random specs |
-| **Signed mandates, verified on every request — for every mandate in the chain** | JWS EdDSA; the budget uses the *signed* cap, so editing a DB column cannot grant budget |
-| **Fail-closed gateway; executor has no route** | any internal error ⇒ DENY and nothing executes; the executor is imported only by the gateway |
-| **Parameters bound to execution** | RFC 8785 canonical JSON → SHA-256 digest; the executor refuses different parameters |
-| **Idempotency** | same key + same params ⇒ not executed twice; same key + other params ⇒ 409 |
-| **Two real LLM agents in a delegation chain** | Procurement (LLM) asks PASSPORT to delegate; Finance (LLM) proposes a payment; SENTINEL decides. The models never see credentials or mandate ids, cannot pick a mandate, mint authority or execute |
-| **Human authorization of REVIEW operations** | approval is bound to the exact parameter digest, single-use, and re-validates identity, chain, revocation, expiry, scope, limits and shared budget; it can never widen authority |
+| Signed mandates (JWS, EdDSA/Ed25519) with scope, per-transaction limit, review threshold, budget and expiry | IMPLEMENTED · TESTED · DEPLOYED |
+| Attenuated delegation: a child mandate can never exceed its parent (`CHAIN_AMPLIFICATION` otherwise) | IMPLEMENTED · TESTED (property test) · DEPLOYED |
+| Revocation: revoking an ancestor invalidates its descendants | IMPLEMENTED · TESTED · DEPLOYED |
+| Per-agent credentials (HMAC-derived; only a hash is stored); the LLMs never see credentials or mandate ids | IMPLEMENTED · TESTED |
+| Proof-of-possession, external identity providers | ROADMAP |
 
-## Real vs. simulated (read this)
+## 4. SENTINEL — runtime authorization
 
-- **Real:** the PASSPORT/SENTINEL logic, Postgres ledger and locking, signatures, the HTTP gateway, rate limits, the **two LLM agents** (OpenAI `gpt-4.1-mini` via tool calling), the dashboard.
-- **Deterministic fixtures:** three scenario agents (`agent-a/b/c`) and the 8 reproducible scenarios — always labeled *DETERMINISTIC*.
-- **Fallback:** if the LLM is unavailable or capped, agents fall back to a deterministic parser — always labeled *DETERMINISTIC FALLBACK* (and a fault-injection scenario shows it on purpose).
-- **Simulated:** the payment executor. No money moves.
+| Capability | Status |
+|---|---|
+| One gateway (`POST /api/v1/actions`); pure `decide()` → `ALLOW`/`DENY`/`REVIEW`; **fail-closed** (any internal error ⇒ `DENY`); the executor has no route of its own | IMPLEMENTED · TESTED · DEPLOYED |
+| Whole-chain verification on every request (signatures, revocation, validity) | IMPLEMENTED · TESTED · DEPLOYED |
+| **One atomic shared budget** along the delegation chain (ordered row locks; database `CHECK consumed <= cap`) | IMPLEMENTED · TESTED (concurrency) · DEPLOYED |
+| Parameters bound to execution (RFC 8785 canonical JSON → SHA-256 digest); idempotency (`UNIQUE(run, agent, key)`) | IMPLEMENTED · TESTED · DEPLOYED |
+| **Human approval** of `REVIEW` operations: digest-bound, single-use, 15-minute expiry, full re-validation | IMPLEMENTED · TESTED · DEPLOYED |
+| Hash-chained evidence trail per session (tamper-**evident**, not immutable) | IMPLEMENTED · TESTED · DEPLOYED |
+| Simulated executor (the database refuses non-simulated executions) | IMPLEMENTED · DEPLOYED |
+| Rate limiting (per client pseudonym and per session) and an LLM spending guard | IMPLEMENTED · TESTED · DEPLOYED |
 
-## Run it
-
-```bash
-pnpm install
-docker run -d --name aspen-pg -e POSTGRES_PASSWORD=aspen_local -e POSTGRES_DB=aspen -p 127.0.0.1:54329:5432 postgres:16-alpine
-cp .env.example .env.local   # fill what you need
-pnpm migrate                 # applies db/migrations
-pnpm dev                     # http://localhost:3000
-pnpm test                    # full suite; uses TEST_DATABASE_URL (default: the docker Postgres above); real-LLM tests run only if OPENAI_API_KEY is set
-```
-
-Tests: see [`docs/TEST_MATRIX.md`](docs/TEST_MATRIX.md) (T01–T26 traceability). External smoke test: `node scripts/smoke.mjs <url>`.
-
-## Architecture
-
-Modular monolith: Next.js (App Router) + TypeScript + PostgreSQL.
+## 5. Architecture
 
 ```
 Human authority → PASSPORT root mandate → Procurement Agent (LLM)
    → PASSPORT delegation (child ⊆ parent) → Finance Agent (LLM)
-   → SENTINEL gateway (POST /api/v1/actions) → decide() → ledger (atomic, chain-locked) → simulated executor → hash-chained evidence
+   → SENTINEL gateway → decide() → atomic, chain-locked ledger → simulated executor → hash-chained evidence
 ```
 
-`src/passport` (mandates, delegation) · `src/sentinel` (pure `decide()`, gateway, chain validation, human review) · `src/executor` · `src/agents` (LLM loop, flow) · `src/demo` (scenarios) · `src/ui` (design system).
+Modular monolith: Next.js 16 (App Router) · TypeScript · PostgreSQL · `jose` (JWS) · `canonicalize` (RFC 8785) · `zod` · Tailwind 4. Hosted on Vercel with a Neon Postgres database. The two LLM agents call OpenAI (`gpt-4.1-mini`) through plain REST with a tool loop; they can only call the typed tools they are given.
+`src/passport` (mandates, delegation) · `src/sentinel` (decision, gateway, chain validation, human review) · `src/executor` · `src/agents` (LLM loop, flows) · `src/demo` (scenarios) · `src/core` (database, sessions, events, rate limits) · `src/ui` and `src/app` (console and API routes) · `db/migrations` · `tests`.
+A detailed description, threat table and measured latencies are in [`docs/ENGINEERING_REPORT.md`](docs/ENGINEERING_REPORT.md).
 
-## Security notes and limitations
+## 6. Demo
 
-Passing tests are evidence, not a guarantee. Known limits, stated plainly:
+Open the live demo and use **Command Center → "Three demonstrations"**. Press *New session* before each one and run one at a time. Every result is labeled by origin: `REAL LLM`, `DETERMINISTIC FIXTURE` or `DETERMINISTIC FALLBACK` (when the LLM is unavailable).
 
-- **Prompt injection is not eliminated.** Out-of-mandate actions are blocked; an unwanted action *inside* the granted permissions (e.g., paying `supplier-2` instead of `supplier-1`) is still possible.
-- The evidence trail is **hash-chained to detect edits within the trust model**, not an absolutely immutable ledger: truncation or a recomputed rewrite by someone with database write access would not be detected.
-- Demo human authority = the session holder; agent credentials are bearer secrets (no proof-of-possession); no strong approver authentication.
-- The public session id is a capability (64 random bits). No load/DoS testing, no external penetration test, no formal verification. Not tested with screen readers or real mobile devices.
-- Sessions are isolated by `run_id`, rate-limited, and removed by a cleanup job (when new sessions are created and daily at 06:00 UTC): a session is meant to last ~24 h, is not hard-expired, and records typically disappear within ~48 h with no guaranteed deletion time (see [`docs/PRIVACY_NOTE.md`](docs/PRIVACY_NOTE.md)).
-
-## License and notices
-
-Proprietary, **source-available for evaluation**: see [`LICENSE-DRAFT.md`](LICENSE-DRAFT.md) (v0.3) and [`LICENSE-DRAFT-v0.4.md`](LICENSE-DRAFT-v0.4.md) are **drafts pending the owner's approval and legal review**, not yet the final `LICENSE`. Compliance notes: [`docs/LICENSE-COMPLIANCE.md`](docs/LICENSE-COMPLIANCE.md), [`docs/REGULATION_AND_TERMS_REVIEW.md`](docs/REGULATION_AND_TERMS_REVIEW.md), [`docs/IP_ASSET_INVENTORY.md`](docs/IP_ASSET_INVENTORY.md). Ownership of the code and the logo is **not yet confirmed**. Third-party components keep their own licenses: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
-
-Built during Hack Brasil 2026 in a repository created after the opening session, with no pre-event non-public code. Developed with AI assistance (Claude Code), which the regulation permits.
-
-## Documentation
-
-| Topic | File |
+| Demo | What it shows |
 |---|---|
-| Engineering report (architecture, crypto chain, concurrency, threat table, tests, limits, latencies, costs) | [`docs/ENGINEERING_REPORT.md`](docs/ENGINEERING_REPORT.md) |
-| Test traceability | [`docs/TEST_MATRIX.md`](docs/TEST_MATRIX.md) |
-| Technical facts for the pitch (implemented / tested / deployed / roadmap / hypothesis) | [`docs/PITCH_TECHNICAL_FACTS.md`](docs/PITCH_TECHNICAL_FACTS.md) |
-| Brand guidelines (Concept 04 ALPHA, FLIP 01) | [`docs/BRAND_GUIDELINES.md`](docs/BRAND_GUIDELINES.md) |
-| Privacy note for the demo | [`docs/PRIVACY_NOTE.md`](docs/PRIVACY_NOTE.md) |
-| Dependencies and third-party notices | [`docs/DEPENDENCY_INVENTORY.md`](docs/DEPENDENCY_INVENTORY.md), [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) |
+| **A — Authority Delegation** (real LLM agents) | a Procurement Agent asks PASSPORT to delegate; a Finance Agent proposes a R$ 2,000 payment; SENTINEL allows it; executed (simulated) |
+| **B — Blast Radius Control** | three concurrent R$ 4,000 payments against one R$ 10,000 authority: two allowed, one blocked, R$ 8,000 executed, R$ 2,000 preserved |
+| **C — Unauthorized Action Prevention** | a forbidden tool, an unauthorized beneficiary and R$ 48,000 above the limit are all denied; the run verifies that no execution was created |
 
-## Requirements
+## 7. Reproducible scenarios
 
-Node.js 22+ (developed on 24), pnpm 11 (`packageManager` field), Docker (or any Postgres 16+). An OpenAI API key is **optional**: without it the real-LLM tests are skipped and the LLM flows fall back to deterministic agents, always labeled.
+- Eight deterministic scenarios and seven multi-agent flows (F1–F7, six with real LLMs; F7 injects a provider outage to show the labeled fallback) run from the console; the HTTP API is documented by the tests.
+- `node scripts/prod-validate.mjs <base-url>` runs 35 external checks (pages, demos, scenarios, flows, human approval, authentication, isolation, rate limiting) against any deployment using isolated sessions and fictitious data.
+- LLM outcomes can vary between runs; a real-LLM flow may legitimately behave differently while staying inside the controls.
+
+## 8. Local installation
+
+Requirements: Node.js 22+ (developed on 24), pnpm 11 (see `packageManager`), Docker (or any PostgreSQL 16+). An OpenAI API key is **optional**.
+
+```bash
+pnpm install --frozen-lockfile
+docker run -d --name aspen-pg -e POSTGRES_PASSWORD=aspen_local -e POSTGRES_DB=aspen -p 127.0.0.1:54329:5432 postgres:16-alpine
+cp .env.example .env.local     # then fill what you need (see below)
+pnpm migrate                   # applies db/migrations (idempotent)
+pnpm dev                       # http://localhost:3000
+```
+
+## 9. Environment variables
+
+See `.env.example` (never commit real values).
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection (local Docker or a hosted database) |
+| `ASPEN_SIGNING_JWK` | Ed25519 private JWK for signing mandates (ephemeral if absent; development only) |
+| `ASPEN_CRED_SECRET` | random secret that derives agent credentials; also the fallback key for the rate-limit pseudonym |
+| `ASPEN_IP_HMAC_SECRET` | optional dedicated key for the rate-limit pseudonym |
+| `OPENAI_API_KEY` | optional; enables the real LLM agents (otherwise agents fall back, always labeled) |
+| `CRON_SECRET` | protects the cleanup endpoint |
+| `ASPEN_LLM_SESSION_CALLS`, `ASPEN_LLM_GLOBAL_CAP_MICRO_USD` | optional LLM spending guards |
+| `TEST_DATABASE_URL` | database used **only** by the test suite |
+
+## 10. Database
+
+PostgreSQL; schema in `db/migrations/*.sql`, applied by `pnpm migrate` (idempotent, never at request time). Sessions and all their rows are removed by a cleanup routine (see Privacy).
+
+## 11. Tests
+
+```bash
+pnpm test        # 79 tests; uses TEST_DATABASE_URL (default: the Docker database above)
+```
+
+Without an `OPENAI_API_KEY`, 71 tests run and the 8 real-LLM tests are skipped. Traceability: [`docs/TEST_MATRIX.md`](docs/TEST_MATRIX.md). The suite overwrites `DATABASE_URL` with the test URL, so it never touches another database.
+
+## 12. Security and limitations
+
+Passing tests are evidence, not a guarantee. Stated plainly:
+
+- **Prompt injection is not eliminated.** Actions outside the mandate are blocked; an unwanted action *inside* the granted permissions (for example paying `supplier-2` instead of `supplier-1`) is still possible.
+- The evidence trail detects edits **within the trust model**; it is not an immutable ledger (truncation or a recomputed rewrite by someone with database write access would not be detected).
+- In the public demo the "human" approver is whoever holds the session link; agent credentials are bearer secrets (no proof-of-possession); there is no strong approver authentication or separation of duties.
+- The session id is a capability (64 random bits). No load or denial-of-service testing, no external penetration test, no independent audit (the assessment is a self-audit); not tested with screen readers or on physical devices.
+- A real-LLM flow can behave differently between runs.
+
+## 13. Privacy
+
+The demo is for fictitious data only. It stores a random session id and a keyed hash (HMAC) of the client network address, used only for rate limits and **not stored with session records**; text typed in the custom-mission box is sent to OpenAI when real LLM agents run. A session is meant to last about 24 hours but expiry is **not enforced**: records are removed by a cleanup routine (when new sessions are created and daily at 06:00 UTC), typically within about 48 hours, with **no guaranteed deletion time**. No claim of anonymization or of full compliance with any data-protection law is made. Details: [`docs/PRIVACY_NOTE.md`](docs/PRIVACY_NOTE.md) and the demo's `/privacy` page. A privacy contact has not been defined yet.
+
+## 14. Roadmap (summary)
+
+PASSPORT and SENTINEL are the functional products of this MVP. The other products are the future vision, not part of this version, although some building blocks already exist in the MVP (for example, reproducible scenarios that exercise the controls):
+
+| Product | Direction | Status |
+|---|---|---|
+| ASPEN SANDBOX — Simulation & Testing | test the consequences of agent behavior before production | ROADMAP |
+| ASPEN IMMUNE — Detection & Containment | runtime detection and containment | ROADMAP |
+| ASPEN BLACKBOX — Evidence & Forensics | forensic reconstruction on top of the evidence trail | ROADMAP |
+
+Also on the roadmap: proof-of-possession and external identity, strong approver authentication, and an independent security review.
+
+## 15. Dependencies and attributions
+
+Third-party software is used under its own licenses: see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and [`docs/DEPENDENCY_INVENTORY.md`](docs/DEPENDENCY_INVENTORY.md). The interface font is Geist (SIL Open Font License 1.1, [`licenses/Geist-OFL-1.1.txt`](licenses/Geist-OFL-1.1.txt)). Brand rules: [`docs/BRAND_GUIDELINES.md`](docs/BRAND_GUIDELINES.md).
+
+Built during Hack Brasil 2026 in a repository created after the opening session; the project scaffold comes from `create-next-app` (see the first commit). Developed with AI assistance (an AI coding assistant), which the event rules permit.
+
+## 16. License
+
+**No license has been published yet.** A proprietary, source-available evaluation license is under review by the project owner and will be added as `LICENSE`. Until then no open-source license applies and all rights are reserved. Ownership of the code and the brand assets has not been legally confirmed, and no trademark availability or registration is claimed.
+
+## 17. Security reports
+
+No reporting channel has been defined yet. Until one is published here, please do not publish vulnerability details; local testing of the code is welcome.

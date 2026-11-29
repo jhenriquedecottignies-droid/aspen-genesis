@@ -46,7 +46,7 @@ Held operations (amount above the review threshold) store their parameters and d
 | Prompt injection | does **not** elevate authority; **cannot** prevent unwanted actions inside the mandate | flow F6; stated limitation |
 | Cross-session access | per-session credentials and `run_id` scoping | T17, external validation |
 | Public abuse / LLM cost | rate limits (IP/session), atomic LLM reservation, global cap | audit tests; external RATE check |
-| Secret exposure | sensitive env vars; scans of tracked files, git history, build, vault | T18 + scans (0 hits) |
+| Secret exposure | sensitive env vars; scans of tracked files, git history, build | T18 + scans (0 hits) |
 | Real payment | DB CHECK + static test | migration 004 tests |
 
 ## 8. Test results
@@ -70,4 +70,4 @@ Next.js 16.4.6, React 19.3.0, `postgres` 4.1.1 (Unlicense), `zod` 4.6.7, `jose` 
 See README: Postgres 16+, `pnpm install`, `pnpm migrate`, env vars from `.env.example`, `pnpm dev`, `pnpm test`.
 
 ## 14. Rollback
-Application first (`vercel rollback`, or redeploy the previous deployment id); the schema is a backward-compatible superset, so no schema rollback is needed. Do **not** restore the database wholesale (it would delete legitimate records created after migration); restore from the logical dump into a *new* Neon branch only if corruption is suspected. Details and rehearsal evidence: `docs/PROMOTION_PLAN.md`. Deployments: previous public app `aspen-genesis-23eoz6qii` (commit `f6cae3a`); release `5c6544e` then `910665c` (current).
+Application first (`vercel rollback`, or redeploy the previous deployment id); the schema is a backward-compatible superset, so no schema rollback is needed. Do **not** restore the database wholesale (it would delete legitimate records created after migration); restore from the logical dump into a *new* Neon branch only if corruption is suspected. The previous deployment remains available on the hosting platform for rollback.

@@ -1,7 +1,7 @@
 # ASPEN — Brand Guidelines (v1.0, FLIP 01)
 
 **Status:** identity **Concept 04 — ALPHA approved by the founder for FLIP 01** (Execution Order 009). Creative exploration is closed; refinements or a rebrand belong to FLIP 02.
-**Not claimed:** no trademark availability, clearance or registration is claimed for the name ASPEN, the product names, or the logo. No legal search was performed. See `LICENSE-DRAFT.md` §7 (unchanged by this order).
+**Not claimed:** no trademark availability, clearance or registration is claimed for the name ASPEN, the product names, or the logo. No legal search was performed. Licensing of the brand elements is pending; see the README.
 Source artwork: `public/brand/source/concept-04-alpha.png` (820 × 506 px raster supplied by the founder). The vector files below were traced from it (see *Vectorization*).
 
 ## 1. Brand concept
@@ -74,7 +74,7 @@ Avoid: neon, gradients, decorative colour, many bordered cards.
 | `png/aspen-og-1200x630.png` | Open Graph image (also `src/app/opengraph-image.png`) |
 | `src/app/{favicon.ico,icon.png,apple-icon.png}` | favicon and icons |
 | `source/concept-04-alpha.png` | approved source artwork (raster) |
-A copy lives in the founder's vault: `03-PROJETOS/ASPEN/Brand/`.
+
 
 ### Vectorization
 The symbol was reconstructed as straight-edged polygons by fitting lines to the contour of the source artwork and intersecting them (sharp corners); coverage differs from the source by < 1 % per pixel on average, and the remaining difference comes from the source's own anti-aliasing. The wordmark was traced from the source at 8× resolution (polygons, no redraw). **Limitation:** the source is an 820 px raster, so edges of the wordmark carry a small amount of the source's softness; if a vector master exists, replace these files with it.
