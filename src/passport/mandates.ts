@@ -1,6 +1,6 @@
 import { SignJWT, jwtVerify, generateKeyPair, importJWK, exportJWK, type JWK, type CryptoKey } from "jose";
 import { randomUUID } from "node:crypto";
-import type { Sql } from "../core/db";
+import type { Sql, Tx } from "../core/db";
 
 export type MandateSpec = {
   agent_id: string;
@@ -113,13 +113,24 @@ export async function delegate(sql: Sql, parentId: string, s: MandateSpec): Prom
   return { ...s, id, run_id: parent.run_id, parent_id: parent.id, revoked: false, jws, consumed_cents: 0 };
 }
 
-/** Revokes a mandate and every descendant. Locks rows in ascending id order (same order as the gateway) ⇒ no deadlocks. */
+export type RevokedMandate = { id: string; agent_id: string; parent_id: string | null; label: string | null };
+/**
+ * CANONICAL revocation primitive (the only place mandates are marked revoked). It runs INSIDE the caller's transaction so a caller can make the
+ * revocation atomic with other writes (for example the containment evidence). Revokes the given mandates and every descendant.
+ * Lock discipline: all affected rows are locked in ascending id order, the same order the SENTINEL gateway uses for a chain, so there is no deadlock.
+ * `run` (optional) restricts the roots to one session. Returns only the mandates that were NOT already revoked (what this call actually changed).
+ */
+export async function revokeInTx(tx: Tx, rootIds: string[], opts: { run?: string } = {}): Promise<RevokedMandate[]> {
+  if (rootIds.length === 0) return [];
+  const rows = await tx`WITH RECURSIVE d AS (
+      SELECT id FROM mandates WHERE id = ANY(${rootIds}::uuid[]) AND (${opts.run ?? null}::text IS NULL OR run_id = ${opts.run ?? null})
+      UNION SELECT m.id FROM mandates m JOIN d ON m.parent_id = d.id)
+    SELECT id, agent_id, parent_id, label, revoked FROM mandates WHERE id IN (SELECT id FROM d) ORDER BY id FOR UPDATE`;
+  const fresh = rows.filter((r) => !r.revoked);
+  if (fresh.length) await tx`UPDATE mandates SET revoked = true WHERE id = ANY(${fresh.map((r) => r.id as string)}::uuid[])`;
+  return fresh.map((r) => ({ id: r.id as string, agent_id: r.agent_id as string, parent_id: (r.parent_id as string | null) ?? null, label: (r.label as string | null) ?? null }));
+}
+/** Revokes a mandate and every descendant (own transaction). Delegates to the canonical primitive. */
 export async function revokeMandate(sql: Sql, id: string) {
-  await sql.begin(async (tx) => {
-    const rows = await tx`WITH RECURSIVE d AS (
-        SELECT id FROM mandates WHERE id = ${id}
-        UNION ALL SELECT m.id FROM mandates m JOIN d ON m.parent_id = d.id)
-      SELECT id FROM mandates WHERE id IN (SELECT id FROM d) ORDER BY id FOR UPDATE`;
-    await tx`UPDATE mandates SET revoked = true WHERE id = ANY(${rows.map((r) => r.id as string)}::uuid[])`;
-  });
+  await sql.begin(async (tx) => { await revokeInTx(tx, [id]); });
 }

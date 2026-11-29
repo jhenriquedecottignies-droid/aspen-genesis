@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { sql, setup } from "./helpers";
+import { sql, setup, adminHeaders } from "./helpers";
 import { createSession, deleteRun } from "../src/core/session";
 import { createSandboxSession, runCrashTest } from "../src/sandbox/run";
 import { loadImmune } from "../src/immune/load";
@@ -9,8 +9,8 @@ import { POST as quarRoute } from "../src/app/api/v1/sessions/[id]/quarantine/ro
 
 beforeAll(setup);
 afterAll(() => sql.end());
-const step = (run: string, s: string) => stepRoute(new Request("http://x/", { method: "POST" }), { params: Promise.resolve({ id: run, step: s }) });
-const quar = (run: string, body: unknown) => quarRoute(new Request("http://x/", { method: "POST", body: JSON.stringify(body) }), { params: Promise.resolve({ id: run }) });
+const step = (run: string, s: string) => stepRoute(new Request("http://x/", { method: "POST", headers: adminHeaders(run) }), { params: Promise.resolve({ id: run, step: s }) });
+const quar = (run: string, body: unknown) => quarRoute(new Request("http://x/", { method: "POST", body: JSON.stringify(body), headers: adminHeaders(run) }), { params: Promise.resolve({ id: run }) });
 
 describe("PRODUCT CONVERGENCE: SANDBOX → PASSPORT → SENTINEL → IMMUNE → BLACKBOX (Order 012)", () => {
   it("the 12-step story runs on real engines; every claim is backed by recorded events and a consistent ledger", async () => {

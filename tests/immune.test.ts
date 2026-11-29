@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { sql, setup, act, BRL } from "./helpers";
+import { sql, setup, act, BRL, adminHeaders } from "./helpers";
 import { createSession, deleteRun, credentialFor } from "../src/core/session";
 import { handleAction } from "../src/sentinel/gateway";
 import { detect, WINDOW_MS, type Ev } from "../src/immune/detect";
@@ -18,7 +18,7 @@ async function mandates(run: string) { return (await sql`SELECT id, parent_id, a
 const kidOf = async (run: string, agent: string) => (await mandates(run)).find((m) => m.agent_id === agent && m.parent_id)!.id;
 const call = (run: string, agent: string, mid: string, reais: number, over: Record<string, unknown> = {}) => handleAction(sql, run, credentialFor(run, agent), act(mid, reais, over), {}, { source: "deterministic_scenario" });
 const post = (run: string, body: unknown, headers: Record<string, string> = {}) =>
-  POST(new Request("http://x/q", { method: "POST", body: JSON.stringify(body), headers }), { params: Promise.resolve({ id: run }) });
+  POST(new Request("http://x/q", { method: "POST", body: JSON.stringify(body), headers: adminHeaders(run, headers) }), { params: Promise.resolve({ id: run }) });
 /** three distinct violations by `agent` through the real gateway */
 async function misbehave(run: string, agent: string) {
   const m = await kidOf(run, agent);

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { sql, setup } from "./helpers";
+import { sql, setup, adminHeaders } from "./helpers";
 import { createSession, deleteRun } from "../src/core/session";
 import { createSandboxSession, runCrashTest, loadReport } from "../src/sandbox/run";
 import { CRASH_TESTS } from "../src/sandbox/catalog";
@@ -10,7 +10,7 @@ import { loadIncident } from "../src/blackbox/load";
 beforeAll(setup);
 afterAll(() => sql.end());
 const DET = CRASH_TESTS.filter((t) => t.mode === "deterministic_fixture");
-const post = (run: string, test: string) => runRoute(new Request("http://x/", { method: "POST" }), { params: Promise.resolve({ id: run, test }) });
+const post = (run: string, test: string) => runRoute(new Request("http://x/", { method: "POST", headers: adminHeaders(run) }), { params: Promise.resolve({ id: run, test }) });
 
 describe("SANDBOX Agent Crash Test (Order 012)", () => {
   it("catalogue: eight scenarios, one real-LLM and seven deterministic fixtures, each labeled", () => {

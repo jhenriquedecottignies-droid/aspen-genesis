@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
-import { sql, setup, BRL } from "./helpers";
+import { sql, setup, BRL, adminCookie } from "./helpers";
 import { createSession, credentialFor } from "../src/core/session";
 import { handleAction } from "../src/sentinel/gateway";
 import { revokeMandate } from "../src/passport/mandates";
@@ -82,7 +82,7 @@ describe("AUDIT: credentials, bypass attempts, input hardening", () => {
     const foreign = await mand(other, "agent-a");
     const saved = process.env.OPENAI_API_KEY; delete process.env.OPENAI_API_KEY;
     try {
-      const res = await POST(new Request("http://x/", { method: "POST", headers: { "x-forwarded-for": "7.7.7." + Math.floor(Math.random() * 250) },
+      const res = await POST(new Request("http://x/", { method: "POST", headers: { "x-forwarded-for": "7.7.7." + Math.floor(Math.random() * 250), "content-type": "application/json", cookie: adminCookie(run) },
         body: JSON.stringify({ instruction: "Pague R$ 100 ao supplier-1", mandate_id: foreign }) }), { params: Promise.resolve({ id: run }) });
       expect(res.status).toBe(200);
       expect(await exSum(other)).toBe(0);

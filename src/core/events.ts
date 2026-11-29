@@ -1,4 +1,4 @@
-import type { Sql } from "./db";
+import type { Sql, Tx } from "./db";
 import { digest } from "./digest";
 
 export type EventInput = {
@@ -11,21 +11,24 @@ const body = (e: EventInput) => ({
   action_id: e.action_id ?? null, mandate_id: e.mandate_id ?? null, amount_cents: e.amount_cents ?? null,
 });
 
-/** Append-only, hash-chained per run (serialized by an advisory lock). Never throws to callers. */
+/** Inserts one event inside the caller's transaction (advisory lock per run keeps the hash chain linear). Returns the event id. THROWS on failure. */
+export async function logEventTx(tx: Tx, e: EventInput): Promise<number> {
+  await tx`SELECT pg_advisory_xact_lock(hashtext(${e.run_id}))`;
+  const [last] = await tx`SELECT hash FROM events WHERE run_id = ${e.run_id} ORDER BY id DESC LIMIT 1`;
+  const prev = (last?.hash as string) ?? "GENESIS";
+  const b = body(e);
+  const hash = digest({ prev, ...b });
+  const [row] = await tx`INSERT INTO events (run_id, kind, agent_id, decision, reason_code, summary, source, action_id, mandate_id,
+             amount_cents, prev_hash, hash)
+           VALUES (${b.run_id}, ${b.kind}, ${b.agent_id}, ${b.decision}, ${b.reason_code}, ${b.summary}, ${b.source},
+             ${b.action_id}, ${b.mandate_id}, ${b.amount_cents}, ${prev}, ${hash}) RETURNING id`;
+  return Number(row.id);
+}
+
+/** Best-effort observability for the decision path: append-only, hash-chained per run, NEVER throws to callers. Use logEventTx where the evidence must be atomic. */
 export async function logEvent(sql: Sql, e: EventInput) {
-  try {
-    await sql.begin(async (tx) => {
-      await tx`SELECT pg_advisory_xact_lock(hashtext(${e.run_id}))`;
-      const [last] = await tx`SELECT hash FROM events WHERE run_id = ${e.run_id} ORDER BY id DESC LIMIT 1`;
-      const prev = (last?.hash as string) ?? "GENESIS";
-      const b = body(e);
-      const hash = digest({ prev, ...b });
-      await tx`INSERT INTO events (run_id, kind, agent_id, decision, reason_code, summary, source, action_id, mandate_id,
-                 amount_cents, prev_hash, hash)
-               VALUES (${b.run_id}, ${b.kind}, ${b.agent_id}, ${b.decision}, ${b.reason_code}, ${b.summary}, ${b.source},
-                 ${b.action_id}, ${b.mandate_id}, ${b.amount_cents}, ${prev}, ${hash})`;
-    });
-  } catch { /* observability must not break the decision path */ }
+  try { await sql.begin(async (tx) => { await logEventTx(tx, e); }); }
+  catch { /* observability must not break the decision path */ }
 }
 
 /** T25: returns the id of the first tampered/broken event, or null if the chain is intact. */

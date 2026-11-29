@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { sql, setup, BRL } from "./helpers";
+import { sql, setup, BRL, adminCookie } from "./helpers";
 import { createSession, credentialFor } from "../src/core/session";
 import { handleAction } from "../src/sentinel/gateway";
 import { decideReview } from "../src/sentinel/review";
@@ -117,7 +117,7 @@ describe("Human authorization of REVIEW operations", () => {
     const st = await (await GET(new Request("http://x/"), { params: Promise.resolve({ id: h.run }) })).json();
     expect(st.pending_reviews).toHaveLength(1);
     expect(st.pending_reviews[0]).toMatchObject({ id: h.id, params_digest: h.digest, amount_cents: BRL(4800), recipient_id: "supplier-1", authority_available_cents: BRL(10000) });
-    const call = (b: unknown) => POST(new Request("http://x/", { method: "POST", headers: { "x-forwarded-for": "5.5.5." + Math.floor(Math.random() * 250) }, body: JSON.stringify(b) }), { params: Promise.resolve({ id: h.run, actionId: h.id }) });
+    const call = (b: unknown) => POST(new Request("http://x/", { method: "POST", headers: { "x-forwarded-for": "5.5.5." + Math.floor(Math.random() * 250), "content-type": "application/json", cookie: adminCookie(h.run) }, body: JSON.stringify(b) }), { params: Promise.resolve({ id: h.run, actionId: h.id }) });
     expect((await call({ decision: "maybe" })).status).toBe(400);
     expect((await call({ decision: "approve", params_digest: "f".repeat(64) })).status).toBe(409);
     expect((await call({ decision: "approve", params_digest: h.digest })).status).toBe(200);

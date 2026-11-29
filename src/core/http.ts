@@ -20,14 +20,14 @@ export const ipHash = (req: Request) => {
   const ip = (req.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();
   return createHmac("sha256", ipKey()).update(ip).digest("hex").slice(0, 24);
 };
-export const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+export const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
 
 /** Schema is applied out-of-band (`pnpm migrate`), never at request time. */
 export const db = async () => getSql();
 
 /** Returns a 429 response if over limit, otherwise null. Fail-closed if the limiter itself fails. */
 export async function limited(key: string, limit: number, windowSec: number) {
-  try { return (await hit(await db(), key, limit, windowSec)) ? null : json({ error: "RATE_LIMITED" }, 429); }
+  try { return (await hit(await db(), key, limit, windowSec)) ? null : json({ error: "RATE_LIMITED", message: "Too many requests of this kind.", scope: key.split(":").filter((x) => !/^[0-9a-f]{20,}$/.test(x) && !/^(s|t)_/.test(x)).slice(-1)[0] ?? "request", retry_after_s: windowSec }, 429, { "Retry-After": String(windowSec) }); }
   catch { return json({ error: "LIMITER_UNAVAILABLE" }, 503); }
 }
 export async function readJson(req: Request, maxBytes = 4096): Promise<unknown | undefined> {

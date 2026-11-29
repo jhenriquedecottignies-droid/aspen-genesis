@@ -45,3 +45,8 @@ export const act = (mandate_id: string, amountBRL: number, over: Record<string, 
   params: { recipient_id: "supplier-1", amount_cents: BRL(amountBRL), currency: "BRL", reference: "PO-1" },
   idempotency_key: "idem-" + randomUUID(), ...over,
 });
+
+/** Admin-capability cookie header for a session (what the creating browser holds). */
+import { adminCookieName, adminToken } from "../src/core/admin";
+export const adminCookie = (run: string) => `${adminCookieName(run)}=${adminToken(run)}`;
+export const adminHeaders = (run: string, extra: Record<string, string> = {}) => ({ "content-type": "application/json", cookie: adminCookie(run), ...extra });
