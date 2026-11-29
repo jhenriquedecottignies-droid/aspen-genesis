@@ -47,7 +47,8 @@ rec("BLACKBOX 404", "unknown session", (await get("sessions/s_nonexistent000/inc
 const f = await get(`sessions/${S}/incident?agent=agent-b&decision=DENY`); rec("BLACKBOX filters", "filters narrow the timeline", f.j.timeline.length > 0 && f.j.timeline.every((e) => e.agent_id === "agent-b" && e.decision === "DENY"), `${f.j.timeline.length} rows`);
 
 // Order 014 controls: administrative capability, cross-site and content-type guards, alert integrity, session ending
-const raw = async (path, init) => { const r = await fetch(BASE + path, init); const j = (r.headers.get("content-type") ?? "").includes("json") ? await r.json().catch(() => null) : null; return { status: r.status, j }; };
+const raw = async (path, init = {}) => { const r = await fetch(BASE + path, { ...init, headers: { ...(init.headers ?? {}), ...(BYPASS ? { "x-vercel-protection-bypass": BYPASS } : {}), ...(LOCAL_IP ? { "x-forwarded-for": LOCAL_IP } : {}) } });   // no cookie jar on purpose: this is the client WITHOUT the admin capability
+   const j = (r.headers.get("content-type") ?? "").includes("json") ? await r.json().catch(() => null) : null; return { status: r.status, j }; };
 const S2 = (await post("sessions")).j.session_id; for (const st of ["authority", "legit", "attempts"]) await post(`sessions/${S2}/convergence/${st}`);
 const jb = (b) => JSON.stringify(b); const JH = { "content-type": "application/json" };
 rec("ADMIN none", "mutation without the admin capability ⇒ 401 (the session id alone only reads)", (await raw(`/api/v1/sessions/${S2}/quarantine`, { method: "POST", headers: JH, body: jb({ agent_id: "agent-b" }) })).status === 401, "401");

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { Browser, Page, uiEnabled, sleep } from "./cdp";
+import { Browser, Page, uiEnabled, sleep, UI_BASE } from "./cdp";
 
 /**
  * UI journey tests (Order 014). They drive a real Chrome against a RUNNING ASPEN server and are skipped unless ASPEN_UI_BASE is set:
@@ -52,7 +52,10 @@ describe.skipIf(!uiEnabled)("UI journeys (real browser)", () => {
         const html = await p.eval<string>("document.documentElement.outerHTML"); expect(html, path).not.toContain(run); }
       await p.goto("/"); await p.waitFor(`document.body.innerText.includes("session …")`); expect(await p.text()).toMatch(new RegExp(`session …${run.slice(-4)}`));
       expect(await p.eval<string>("document.cookie")).not.toContain("aspen_adm");                                   // HttpOnly
-      expect(await p.eval<boolean>(`fetch("/api/v1/sessions/${run}/quarantine", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agent_id: "agent-b" }), credentials: "omit" }).then((r) => r.status === 401)`)).toBe(true);   // without its cookie the id alone cannot mutate
+      // without its cookie the id alone cannot mutate. On a deployment behind Vercel Deployment Protection a cookie-less request is stopped by the platform before it reaches ASPEN (the fetch fails): still "not mutable", but not an application-level proof, so only a local/unprotected server must answer exactly 401.
+      const st = await p.eval<number>(`fetch("/api/v1/sessions/${run}/quarantine", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agent_id: "agent-b" }), credentials: "omit" }).then((r) => r.status).catch(() => -1)`);
+      if (/localhost|127\.0\.0\.1/.test(UI_BASE)) expect(st).toBe(401); else expect([401, -1]).toContain(st);
+      expect((await mandates(p, run)).every((m) => !m.revoked)).toBe(true);
     } finally { p.close(); }
   }, T);
 
