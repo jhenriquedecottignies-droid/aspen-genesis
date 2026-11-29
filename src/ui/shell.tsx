@@ -9,7 +9,7 @@ import { BRAND, BrandLockup } from "./brand";
 
 const GROUPS: { label: string; items: { href: string; label: string; sub?: string }[] }[] = [
   { label: "Overview", items: [{ href: "/", label: "Command Center" }] },
-  { label: "Products", items: [{ href: "/passport", label: "PASSPORT", sub: "Identity & Authority" }, { href: "/sentinel", label: "SENTINEL", sub: "Runtime Authorization" }] },
+  { label: "Products", items: [{ href: "/passport", label: "PASSPORT", sub: "Identity & Authority" }, { href: "/sentinel", label: "SENTINEL", sub: "Runtime Authorization" }, { href: "/blackbox", label: "BLACKBOX", sub: "Evidence & Forensics" }] },
   { label: "Operations", items: [{ href: "/authority", label: "Authority Flow" }, { href: "/authorization", label: "Authorization Center" }, { href: "/activity", label: "Activity & Logs" }] },
 ];
 
