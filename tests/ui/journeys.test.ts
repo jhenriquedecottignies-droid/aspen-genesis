@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Browser, Page, uiEnabled, sleep, UI_BASE } from "./cdp";
+import postgres from "postgres";
 
 /**
  * UI journey tests (Order 014). They drive a real Chrome against a RUNNING ASPEN server and are skipped unless ASPEN_UI_BASE is set:
@@ -151,4 +152,33 @@ describe.skipIf(!uiEnabled)("UI journeys (real browser)", () => {
       } finally { p.close(); }
     }
   }, 180_000);
+
+  it("A2 in the UI: when the evidence cannot be stored the quarantine is rolled back, the operator is told the authority is STILL ACTIVE, nothing is drawn as contained, and a retry then succeeds", async () => {
+    const url = process.env.TEST_DATABASE_URL ?? "postgres://postgres:aspen_local@127.0.0.1:54329/aspen";                 // must be the database the server under test uses
+    const sql = postgres(url, { max: 2, onnotice: () => {} });
+    const p = await browser.page(); let fn = "", trg = "";
+    try {
+      const run = await newSessionIn(p, ["authority", "legit", "attempts"]);
+      const [chk] = await sql`SELECT COUNT(*)::int AS n FROM runs WHERE id = ${run}`; if (chk.n !== 1) return;            // server and test DB differ: this test only applies when they are the same database
+      fn = "ui_fail_ev_" + run.replace(/\W/g, ""); trg = fn + "_t";
+      await sql.unsafe(`CREATE FUNCTION ${fn}() RETURNS trigger AS $$ BEGIN IF NEW.run_id = '${run}' AND NEW.kind = 'quarantine' THEN RAISE EXCEPTION 'evidence store unavailable'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql`);
+      await sql.unsafe(`CREATE TRIGGER ${trg} BEFORE INSERT ON events FOR EACH ROW EXECUTE FUNCTION ${fn}()`);
+      await p.goto("/immune"); await p.waitFor(`document.body.innerText.includes("Multi-vector probing")`);
+      await p.click("Review & quarantine"); await p.click("Confirm quarantine");
+      await p.waitFor(`document.body.innerText.includes("The quarantine was NOT applied")`, 30000);
+      const t = await p.text();
+      expect(t).toContain("still holds its authority"); expect(t).toContain("safe to try again");                          // explicit: authority remains active; retry is safe
+      expect(t).not.toMatch(/recorded as events? #\d+/);                                                                    // no claim of a recorded containment
+      expect(await p.eval<number>(`document.querySelectorAll("[data-state=revoked]").length`)).toBe(0);                     // nothing drawn as contained
+      expect(await p.eval<boolean>(`!!document.querySelector("[aria-label='Digital Quarantine of agent-b']")`)).toBe(false);
+      expect((await mandates(p, run)).every((m) => !m.revoked)).toBe(true);                                                  // backend: nothing revoked
+      const [q0] = await sql`SELECT COUNT(*)::int AS n FROM events WHERE run_id = ${run} AND kind = 'quarantine'`; expect(q0.n).toBe(0);   // backend: no orphan evidence
+      expect(await p.text()).not.toMatch(/\bquarantined\b/);                                                                // the agent card does not say "quarantined"
+      await sql.unsafe(`DROP TRIGGER ${trg} ON events`); await sql.unsafe(`DROP FUNCTION ${fn}()`); fn = "";                  // the evidence store recovers
+      await p.click("Review & quarantine"); await p.click("Confirm quarantine");                                             // retry
+      await p.waitFor(`document.querySelectorAll("[data-state=revoked][data-agent=agent-b]").length >= 1`, 30000);
+      expect(await p.text()).toMatch(/recorded as events? #\d+/);
+      expect((await mandates(p, run)).some((m) => m.agent_id === "agent-b" && m.revoked)).toBe(true);
+    } finally { if (fn) { await sql.unsafe(`DROP TRIGGER IF EXISTS ${trg} ON events`).catch(() => {}); await sql.unsafe(`DROP FUNCTION IF EXISTS ${fn}()`).catch(() => {}); } await sql.end(); p.close(); }
+  }, 120_000);
 });
