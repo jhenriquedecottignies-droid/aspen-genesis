@@ -5,7 +5,7 @@
  */
 export type EvRow = { id: number; ts: string; kind: string; agent_id: string | null; decision: string | null; reason_code: string | null; summary: string | null;
   source: string; action_id: string | null; mandate_id: string | null; amount_cents: number | null; hash: string; prev_hash: string };
-export type MandRow = { id: string; parent_id: string | null; agent_id: string; label: string | null; cap_cents: number; consumed_cents: number; revoked: boolean };
+export type MandRow = { id: string; parent_id: string | null; agent_id: string; label: string | null; cap_cents: number; consumed_cents: number; revoked: boolean; created_at?: string };
 export type ActRow = { id: string; agent_id: string; mandate_id: string; amount_cents: number; tool: string | null; recipient_id: string | null; reference: string | null;
   status: string; decision: string | null; reason_code: string | null };
 export type ExecRow = { action_id: string; amount_cents: number; recipient_id: string; created_at: string };
@@ -68,7 +68,7 @@ export function reconstruct(inp: Input, f: Filters = {}): Result {
 
   // Authority state as of an event (default: the end). consumed(m) = executions made under m or any descendant, up to that event's timestamp.
   const cut = f.upto != null ? evAll.find((e) => e.id === f.upto) ?? null : null;
-  const cutTs = cut ? new Date(cut.ts).getTime() : Infinity;
+  const cutTs = cut ? new Date(cut.ts).getTime() : Infinity; const cutDate = cutTs;
   const used = new Map<string, number>();
   // An execution counts once the event that recorded its action is at or before the cut (concurrent requests make timestamps ambiguous; event order is the recorded order).
   const evOfAction = new Map<string, number>();
@@ -85,7 +85,9 @@ export function reconstruct(inp: Input, f: Filters = {}): Result {
     if (cut && e.id > cut.id) continue;
     for (const d of descendants(e.mandate_id)) if (!revokedAt.has(d)) revokedAt.set(d, e.id);
   }
-  const snaps: Snap[] = inp.mandates.map((m) => {
+  // "As of" a past event the snapshot only contains mandates that already existed then (a mandate issued later must not appear in an earlier picture).
+  const existed = (m: MandRow) => !cut || !m.created_at || new Date(m.created_at).getTime() <= cutDate;
+  const snaps: Snap[] = inp.mandates.filter(existed).map((m) => {
     const u = used.get(m.id) ?? 0;
     const revoked = cut ? revokedAt.has(m.id) : m.revoked || revokedAt.has(m.id);
     return { id: m.id, agent_id: m.agent_id, label: m.label, parent_id: m.parent_id, cap_cents: m.cap_cents, used_cents: u, available_cents: Math.max(0, m.cap_cents - u),

@@ -32,14 +32,20 @@ export function ContainmentMap({ agent, compact = false }: { agent: string; comp
   if (!q || !before) return (
     <div className="rounded-lg border border-dashed border-line-strong p-4 text-sm text-fg-muted">No quarantine has been recorded for <span className="font-mono">{agent}</span> in this session. When a human confirms one, this view shows the authority before and after, from the recorded state.</div>);
 
-  const mine = (ms: Snap[]) => ms.filter((m) => m.agent_id === agent).map((m) => m.id);
-  const rootsFor = (ms: Snap[]) => { const byId = new Map(ms.map((m) => [m.id, m])); const roots = new Set<string>();
-    for (const id of mine(ms)) { let c = byId.get(id); while (c?.parent_id) c = byId.get(c.parent_id); if (c) roots.add(c.id); } return ms.filter((m) => roots.has(m.id)); };
-  const quarantinedIds = new Set(now.timeline.filter((e) => e.kind === "quarantine" && e.agent_id === agent).map((e) => e.mandate_id));
-  const afterAttempts = now.timeline.filter((e) => e.id > q.id && e.agent_id === agent && e.kind === "action");
+  const qEvents = now.timeline.filter((e) => e.kind === "quarantine" && e.agent_id === agent);
+  const quarantinedIds = new Set(qEvents.map((e) => e.mandate_id));
+  const beforeIds = new Set(before.snapshot.mandates.map((m) => m.id));
+  const rootOf = (ms: Snap[], id: string) => { const byId = new Map(ms.map((m) => [m.id, m])); let c = byId.get(id); while (c?.parent_id) c = byId.get(c.parent_id); return c; };
+  // Only the authority trees the quarantine actually acted on, and only mandates that EXISTED before it (later issuances are not part of this picture).
+  const rootIds = new Set(Array.from(quarantinedIds).map((id) => (id ? rootOf(before.snapshot.mandates, id)?.id : undefined)).filter((x): x is string => !!x));
+  const nowSame = now.snapshot.mandates.filter((m) => beforeIds.has(m.id));
+  const rootsFor = (ms: Snap[]) => ms.filter((m) => rootIds.has(m.id));
+  // attempts judged against the contained mandates (requests under mandates issued later are judged on their own)
+  const afterAttempts = now.timeline.filter((e) => e.id > q.id && e.agent_id === agent && e.kind === "action" && e.chain.some((c) => quarantinedIds.has(c.id) || (c.agent_id === agent && beforeIds.has(c.id))));
+  const issuedLater = now.snapshot.mandates.filter((m) => m.agent_id === agent && !m.revoked && !beforeIds.has(m.id)).length;
   const under = (ms: Snap[], root: string) => { const out = new Set([root]); let g = true; while (g) { g = false; for (const m of ms) if (m.parent_id && out.has(m.parent_id) && !out.has(m.id)) { out.add(m.id); g = true; } } return out; };
-  const treeIds = new Set(rootsFor(now.snapshot.mandates).flatMap((r) => Array.from(under(now.snapshot.mandates, r.id))));
-  const unrelated = Array.from(new Set(now.snapshot.mandates.filter((m) => treeIds.has(m.id) && m.agent_id !== agent && !m.revoked).map((m) => m.agent_id)));
+  const treeIds = new Set(rootsFor(nowSame).flatMap((r) => Array.from(under(nowSame, r.id))));
+  const unrelated = Array.from(new Set(nowSame.filter((m) => treeIds.has(m.id) && m.agent_id !== agent && !m.revoked).map((m) => m.agent_id)));
 
   const Tree = ({ ms, phase, root }: { ms: Snap[]; phase: "before" | "after"; root: Snap }) => {
     const kids = (id: string) => ms.filter((m) => m.parent_id === id);
@@ -67,7 +73,7 @@ export function ContainmentMap({ agent, compact = false }: { agent: string; comp
       <div className="space-y-3"><div className="flex items-center gap-2 text-xs text-fg-muted"><Chip>Human authority</Chip><span aria-hidden>↓</span></div>
         {rootsFor(ms).map((r) => <Tree key={r.id} ms={ms} phase={phase} root={r} />)}</div>
     </div>);
-  const partial = now.snapshot.mandates.some((m) => m.agent_id === agent && !m.revoked && before.snapshot.mandates.some((b) => b.id === m.id));
+  const partial = nowSame.some((m) => m.agent_id === agent && !m.revoked);
   return (
     <div className="rounded-lg border border-line bg-surface-1 p-4" aria-label={`Digital Quarantine of ${agent}`}>
       <div className="mb-3 flex flex-wrap items-center gap-2"><h3 className="font-medium">Digital Quarantine · <span className="font-mono">{agent}</span></h3>
@@ -75,15 +81,16 @@ export function ContainmentMap({ agent, compact = false }: { agent: string; comp
         <span className="text-xs text-fg-subtle">recorded as event{now.timeline.filter((e) => e.kind === "quarantine" && e.agent_id === agent).length > 1 ? "s" : ""} {now.timeline.filter((e) => e.kind === "quarantine" && e.agent_id === agent).map((e) => `#${e.id}`).join(", ")}</span></div>
       <div className={`grid gap-6 ${compact ? "" : "md:grid-cols-2"}`}>
         {pane("Before", `as of event #${q.id - 1}`, before.snapshot.mandates, "before")}
-        {pane("After", `now, event #${now.snapshot.as_of_event ?? now.timeline[now.timeline.length - 1]?.id ?? q.id}`, now.snapshot.mandates, "after")}
+        {pane("After", `now, event #${now.snapshot.as_of_event ?? now.timeline[now.timeline.length - 1]?.id ?? q.id}`, nowSame, "after")}
       </div>
       <div className="mt-4 grid gap-3 border-t border-line pt-3 text-xs md:grid-cols-2">
-        <div><div className="eyebrow text-fg-subtle">Next attempt by {agent}</div>
-          {afterAttempts.length === 0 ? <p className="mt-1 text-fg-muted">No attempt since the quarantine yet.</p> :
+        <div><div className="eyebrow text-fg-subtle">Requests by {agent} after the quarantine</div>
+          {afterAttempts.length === 0 ? <p className="mt-1 text-fg-muted">No request under the contained mandates since the quarantine yet.</p> :
             <ul className="mt-1 space-y-1">{afterAttempts.slice(0, 3).map((e) => <li key={e.id} className="flex flex-wrap items-center gap-2"><span className="tabular-nums text-fg-subtle">#{e.id}</span>{e.decision && <DecisionBadge decision={e.decision} size="sm" />}<span className="text-fg-muted">{REASON[e.reason_code ?? ""]?.label ?? e.reason_code}</span><span className="text-fg-subtle">· {e.consequence === "NOT_EXECUTED" ? "not executed" : e.consequence === "EXECUTED_SIMULATED" ? "executed (simulated)" : ""}</span></li>)}</ul>}</div>
         <div><div className="eyebrow text-fg-subtle">Unrelated agents</div>
           <p className="mt-1 text-fg-muted">{unrelated.length ? <>Still holding active authority: {unrelated.map((a) => <span key={a} className="mr-1.5 font-mono">{a}</span>)}</> : "None share this authority tree."}</p></div>
       </div>
+      {issuedLater > 0 && <p className="mt-2 text-[11px] text-fg-subtle">{issuedLater} active mandate(s) were issued to {agent} after the quarantine. They are not part of this picture and are judged on their own.</p>}
       <p className="mt-3 text-[11px] text-fg-subtle">Scope: revokes the mandates the agent held in this session. It does not rotate or disable its credential or anything outside ASPEN. <Link href="/blackbox" className="text-accent-fg underline underline-offset-2">Reconstruct in BLACKBOX →</Link></p>
     </div>);
 }

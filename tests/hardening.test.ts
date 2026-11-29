@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { sql, setup, act, BRL, adminHeaders, adminCookie } from "./helpers";
-import { createSession, deleteRun, credentialFor, getState } from "../src/core/session";
+import { createSession, deleteRun, credentialFor, getState, buildChain } from "../src/core/session";
 import { handleAction } from "../src/sentinel/gateway";
 import { runScenario } from "../src/demo/scenarios";
 import { quarantine } from "../src/immune/quarantine";
@@ -208,5 +208,38 @@ describe("Administrative capability and cross-site protection (S1, S3)", () => {
       expect(adminToken(id2)).not.toBe(adminToken(id)); await deleteRun(sql, id2);
       expect(JSON.stringify(await (await getRoute(new Request("http://app.test/s"), { params: Promise.resolve({ id }) })).json())).not.toContain(adminToken(id));   // never echoed in any body
     } finally { await deleteRun(sql, id); }
+  });
+});
+
+describe("Historical versus current state of a containment (Order 014.04)", () => {
+  it("a mandate issued AFTER the quarantine does not change its classification, and does not appear in the earlier picture", async () => {
+    const run = await createSession(sql);
+    try {
+      await misbehave(run, "agent-b");
+      const q = await quarantine(sql, run, "agent-b"); expect(q.http).toBe(200);
+      const inc0 = (await loadIncident(sql, run))!; const qev = inc0.timeline.find((e) => e.kind === "quarantine")!;
+      await sleep(30); await buildChain(sql, run, "Later", ["procurement-llm", "agent-b"]);          // new authority for agent-b, issued after the containment
+      const p = (await loadImmune(sql, run))!.posture.find((x) => x.agent_id === "agent-b")!;
+      expect(p.containment).toMatchObject({ status: "complete" }); expect(p.partial).toBe(false); expect(p.quarantined).toBe(true);
+      expect(p.issued_after_containment).toBe(1); expect(p.active_mandates).toBe(1);                // current state is reported separately
+      const before = (await loadIncident(sql, run, { upto: qev.id - 1 }))!;
+      expect(before.snapshot.mandates.some((m) => (m.label ?? "").startsWith("Later"))).toBe(false);   // the earlier snapshot never contains later mandates
+      expect(before.snapshot.mandates.every((m) => !m.revoked)).toBe(true);
+      const now = (await loadIncident(sql, run))!; expect(now.snapshot.mandates.some((m) => (m.label ?? "").startsWith("Later"))).toBe(true);
+    } finally { await deleteRun(sql, run); }
+  });
+  it("partial containment (shared authority left active) is reported as partial at the time, and becomes complete only after an explicit confirmed second containment", async () => {
+    const run = await createSession(sql);
+    try {
+      const r = await quarantine(sql, run, "agent-a"); expect(r.http).toBe(200);
+      let p = (await loadImmune(sql, run))!.posture.find((x) => x.agent_id === "agent-a")!;
+      expect(p.containment?.status).toBe("partial"); expect(p.containment!.still_active_shared.length).toBe(1); expect(p.partial).toBe(true); expect(p.quarantined).toBe(false);
+      await sleep(30); await buildChain(sql, run, "Later", ["agent-b", "agent-a"]);
+      p = (await loadImmune(sql, run))!.posture.find((x) => x.agent_id === "agent-a")!;
+      expect(p.containment?.status).toBe("partial");                                              // unchanged by later issuance
+      expect((await quarantine(sql, run, "agent-a", { include_shared: true })).http).toBe(200);
+      p = (await loadImmune(sql, run))!.posture.find((x) => x.agent_id === "agent-a")!;
+      expect(p.containment?.status).toBe("complete"); expect(p.containment!.still_active_shared.length).toBe(0);
+    } finally { await deleteRun(sql, run); }
   });
 });

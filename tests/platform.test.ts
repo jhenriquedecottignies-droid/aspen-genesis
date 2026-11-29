@@ -152,7 +152,8 @@ describe("Release candidate: no real payment or foreign network path", () => {
     const urls = new Set<string>(); const fetchFiles = new Set<string>();
     for (const f of files) { const t = readFileSync(f, "utf8");
       for (const m of t.matchAll(/https?:\/\/[a-zA-Z0-9.-]+[^\s"'`)]*/g)) if (!/localhost|example|x\//.test(m[0])) urls.add(m[0].replace(/[;,]$/, ""));
-      if (/\bfetch\b|node:https?|from "https?"|XMLHttpRequest|WebSocket/.test(t) && !f.startsWith("src/ui/") && !f.startsWith("src/app/") ) fetchFiles.add(f); }
+      if (/\bfetch\b|node:https?|from "https?"|XMLHttpRequest|WebSocket/.test(t.replace(/sec-fetch-[a-z]+/gi, "")) &&   // "Sec-Fetch-Site" is a request HEADER NAME (cross-site check), not an outbound call
+         !f.startsWith("src/ui/") && !f.startsWith("src/app/") ) fetchFiles.add(f); }
     expect([...urls].filter((u) => !u.startsWith("https://api.openai.com/v1/chat/completions"))).toEqual([]);
     expect([...fetchFiles].sort()).toEqual(["src/agents/llm.ts", "src/agents/procurement.ts"]);   // server-side outbound HTTP lives only in the two LLM modules
     const pkg = JSON.parse(readFileSync("package.json", "utf8")); const deps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).join(" ");
