@@ -112,7 +112,8 @@ describe.skipIf(!uiEnabled)("UI journeys (real browser)", () => {
       expect(t).toContain("12 of 12 steps recorded"); expect(t).toMatch(/remaining[\s\S]*R\$8,500\.00/i); expect(t).toContain("not a measured financial loss avoided");
       expect((await mandates(p, run)).filter((m) => m.label.startsWith("Convergence") && m.agent_id === "agent-b" && m.revoked).length).toBeGreaterThan(0);
       await p.waitFor(`document.querySelector("[aria-label='Digital Quarantine of agent-b']")`);
-      await p.goto("/blackbox"); await p.waitFor(`document.body.innerText.includes("Evidence chain intact")`); expect(await p.text()).toMatch(/quarantine/i);
+      await p.goto("/blackbox"); await p.waitFor(`document.body.innerText.includes("Evidence chain intact") && /events recorded/i.test(document.body.innerText)`);   // the integrity chip renders before the page body (two independent requests): wait for the body, which is where the quarantine appears
+      expect(await p.text()).toMatch(/quarantine/i);
     } finally { p.close(); }
   }, 180_000);
 
