@@ -6,7 +6,7 @@ AUTONOMY · GOVERNANCE
 
 Live demo (no login, **simulated payments**): **https://aspen-genesis.vercel.app**
 
-ASPEN gives autonomous AI agents an identity, a bounded authority and an accountable record. This repository is the first integrated slice, **ASPEN Genesis**, with two functional products: **PASSPORT** (identity and authority) and **SENTINEL** (runtime authorization).
+ASPEN gives autonomous AI agents an identity, a bounded authority and an accountable record. This repository is **ASPEN Genesis (integrated edition)**: five products on one shared core. **PASSPORT** (identity and authority) and **SENTINEL** (runtime authorization) are the deepest; **SANDBOX** (adversarial testing), **IMMUNE** (detection and supervised containment) and **BLACKBOX** (evidence and forensic reconstruction) are first functional versions (v0.1) built on the same mandates, events and sessions.
 
 > Evaluation prototype. Payments are simulated: no real money moves. Not a production-ready system for critical environments.
 
@@ -45,6 +45,18 @@ Authority starts with a human, is issued as a signed **mandate**, can only **shr
 | Simulated executor (the database refuses non-simulated executions) | IMPLEMENTED · DEPLOYED |
 | Rate limiting (per client pseudonym and per session) and an LLM spending guard | IMPLEMENTED · TESTED · DEPLOYED |
 
+## 4b. SANDBOX · IMMUNE · BLACKBOX — first functional versions (v0.1)
+
+| Product | What exists | Status |
+|---|---|---|
+| **SANDBOX** — test before trust | *Agent Crash Test*: 8 adversarial scenarios (authority amplification, shared-budget overflow, unauthorized beneficiary, unauthorized tool, revoked authority, expired authority, duplicate execution, indirect prompt injection) run against the real PASSPORT and SENTINEL code in an **isolated test session** (`t_…`), with expected-versus-observed results and an assessment report. Seven are deterministic fixtures; the prompt-injection test uses a real LLM and is reported as *not evaluated* if the model is unavailable. Not a certification. | IMPLEMENTED · TESTED · (DEPLOYED only after promotion) |
+| **IMMUNE** — detection and containment | Five fixed, public rules over the recorded events (repeated amplification, unauthorized tool or beneficiary, use of revoked authority, multi-vector probing) raise alerts that cite their evidence. **Supervised** quarantine revokes the agent's mandates through PASSPORT; SENTINEL then refuses its next request. Collateral-free by default, idempotent, concurrency-tested; an agent credential has no administrative power. It does **not** disable credentials or anything outside ASPEN, and automatic containment is not implemented. | IMPLEMENTED · TESTED |
+| **BLACKBOX** — evidence and forensics | *Incident Time Machine*: rebuilds a session from its recorded events (chain of authority, operation, decision, consequence), with filters, authority state "as of" any event, and the hash-chain verification. Shows its limits (tamper-evident, not immutable). | IMPLEMENTED · TESTED |
+
+**Integrated demonstration** (`/convergence`): twelve steps from a human's limited authority to reconstruction, using the real endpoints: SANDBOX test → signed root mandate → identities → attenuated delegation → allowed payment → three improper attempts → blocked → IMMUNE alert → **your** quarantine confirmation → next attempt refused (an unrelated agent still works) → BLACKBOX reconstruction → remaining authority. Agents in this story are deterministic fixtures; payments are simulated.
+
+The Command Center also shows *Authority & Exposure* figures (granted, used, preserved, revoked, blocked), which only read existing data. They are **not** a Digital Risk Twin, which is on the roadmap.
+
 ## 5. Architecture
 
 ```
@@ -54,7 +66,7 @@ Human authority → PASSPORT root mandate → Procurement Agent (LLM)
 ```
 
 Modular monolith: Next.js 16 (App Router) · TypeScript · PostgreSQL · `jose` (JWS) · `canonicalize` (RFC 8785) · `zod` · Tailwind 4. Hosted on Vercel with a Neon Postgres database. The two LLM agents call OpenAI (`gpt-4.1-mini`) through plain REST with a tool loop; they can only call the typed tools they are given.
-`src/passport` (mandates, delegation) · `src/sentinel` (decision, gateway, chain validation, human review) · `src/executor` · `src/agents` (LLM loop, flows) · `src/demo` (scenarios) · `src/core` (database, sessions, events, rate limits) · `src/ui` and `src/app` (console and API routes) · `db/migrations` · `tests`.
+`src/passport` (mandates, delegation) · `src/sentinel` (decision, gateway, chain validation, human review) · `src/executor` · `src/agents` (LLM loop, flows) · `src/demo` (scenarios, integrated demonstration) · `src/sandbox` · `src/immune` · `src/blackbox` · `src/core` (database, sessions, events, rate limits) · `src/ui` and `src/app` (console and API routes) · `db/migrations` · `tests`.
 A detailed description, threat table and measured latencies are in [`docs/ENGINEERING_REPORT.md`](docs/ENGINEERING_REPORT.md).
 
 ## 6. Demo
@@ -70,6 +82,7 @@ Open the live demo and use **Command Center → "Three demonstrations"**. Press 
 ## 7. Reproducible scenarios
 
 - Eight deterministic scenarios and seven multi-agent flows (F1–F7, six with real LLMs; F7 injects a provider outage to show the labeled fallback) run from the console; the HTTP API is documented by the tests.
+- `node scripts/convergence-validate.mjs <base-url>` runs 24 external checks of SANDBOX, IMMUNE, BLACKBOX and the integrated demonstration.
 - `node scripts/prod-validate.mjs <base-url>` runs 35 external checks (pages, demos, scenarios, flows, human approval, authentication, isolation, rate limiting) against any deployment using isolated sessions and fictitious data.
 - LLM outcomes can vary between runs; a real-LLM flow may legitimately behave differently while staying inside the controls.
 
@@ -107,10 +120,10 @@ PostgreSQL; schema in `db/migrations/*.sql`, applied by `pnpm migrate` (idempote
 ## 11. Tests
 
 ```bash
-pnpm test        # 79 tests; uses TEST_DATABASE_URL (default: the Docker database above)
+pnpm test        # 103 tests (95 run without an OpenAI key); uses TEST_DATABASE_URL (default: the Docker database above)
 ```
 
-Without an `OPENAI_API_KEY`, 71 tests run and the 8 real-LLM tests are skipped. Traceability: [`docs/TEST_MATRIX.md`](docs/TEST_MATRIX.md). The suite overwrites `DATABASE_URL` with the test URL, so it never touches another database.
+Without an `OPENAI_API_KEY`, 95 tests run and the 8 real-LLM tests are skipped. Traceability: [`docs/TEST_MATRIX.md`](docs/TEST_MATRIX.md). The suite overwrites `DATABASE_URL` with the test URL, so it never touches another database.
 
 ## 12. Security and limitations
 
@@ -121,6 +134,8 @@ Passing tests are evidence, not a guarantee. Stated plainly:
 - In the public demo the "human" approver is whoever holds the session link; agent credentials are bearer secrets (no proof-of-possession); there is no strong approver authentication or separation of duties.
 - The session id is a capability (64 random bits). No load or denial-of-service testing, no external penetration test, no independent audit (the assessment is a self-audit); not tested with screen readers or on physical devices.
 - A real-LLM flow can behave differently between runs.
+- IMMUNE rules are fixed thresholds: an alert is a signal for a human, not proof of intent, and a quiet agent can still do harm inside its permissions. Quarantine revokes mandates in the session, not credentials or external capabilities.
+- BLACKBOX reports only what was recorded (events are written best-effort); SANDBOX results show behaviour in the tested scenarios, not a guarantee of immunity.
 
 ## 13. Privacy
 
@@ -128,13 +143,14 @@ The demo is for fictitious data only. It stores a random session id and a keyed 
 
 ## 14. Roadmap (summary)
 
-PASSPORT and SENTINEL are the functional products of this MVP. The other products are the future vision, not part of this version, although some building blocks already exist in the MVP (for example, reproducible scenarios that exercise the controls):
+All five products exist as working first versions. What is not built is listed here:
 
-| Product | Direction | Status |
+| Area | Direction | Status |
 |---|---|---|
-| ASPEN SANDBOX — Simulation & Testing | test the consequences of agent behavior before production | ROADMAP |
-| ASPEN IMMUNE — Detection & Containment | runtime detection and containment | ROADMAP |
-| ASPEN BLACKBOX — Evidence & Forensics | forensic reconstruction on top of the evidence trail | ROADMAP |
+| SANDBOX | scenario authoring, scheduled and regression suites, simulation of consequences beyond the eight scenarios | ROADMAP |
+| IMMUNE | tunable policies, automatic containment under policy, credential-level revocation, integrations | ROADMAP |
+| BLACKBOX | immutable external anchoring of evidence, cross-session investigation, export for audit | ROADMAP |
+| Digital Risk Twin | continuous operational risk intelligence across the five products (not started; the Command Center only reads existing data) | ROADMAP |
 
 Also on the roadmap: proof-of-possession and external identity, strong approver authentication, and an independent security review.
 
