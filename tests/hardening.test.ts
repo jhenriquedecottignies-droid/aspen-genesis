@@ -16,6 +16,7 @@ import { POST as scnRoute } from "../src/app/api/v1/sessions/[id]/scenarios/[n]/
 import { GET as incidentRoute } from "../src/app/api/v1/sessions/[id]/incident/route";
 import { DELETE as deleteRoute, GET as getRoute } from "../src/app/api/v1/sessions/[id]/route";
 import { POST as createRoute } from "../src/app/api/v1/sessions/route";
+import { effectiveLimit } from "../src/core/http";
 
 beforeAll(setup);
 afterAll(() => sql.end());
@@ -278,5 +279,16 @@ describe("Historical versus current state of a containment (Order 014.04)", () =
       p = (await loadImmune(sql, run))!.posture.find((x) => x.agent_id === "agent-a")!;
       expect(p.containment?.status).toBe("complete"); expect(p.containment!.still_active_shared.length).toBe(0);
     } finally { await deleteRun(sql, run); }
+  });
+});
+
+describe("Rate limits stay a security control", () => {
+  it("the validation multiplier never applies in production and never lowers a limit", () => {
+    expect(effectiveLimit(20, {})).toBe(20);
+    expect(effectiveLimit(20, { ASPEN_RATE_LIMIT_MULTIPLIER: "10" })).toBe(200);                              // isolated preview only
+    expect(effectiveLimit(20, { ASPEN_RATE_LIMIT_MULTIPLIER: "10", VERCEL_ENV: "preview" })).toBe(200);
+    expect(effectiveLimit(20, { ASPEN_RATE_LIMIT_MULTIPLIER: "10", VERCEL_ENV: "production" })).toBe(20);     // ignored in production
+    expect(effectiveLimit(20, { ASPEN_RATE_LIMIT_MULTIPLIER: "0.1" })).toBe(20); expect(effectiveLimit(20, { ASPEN_RATE_LIMIT_MULTIPLIER: "-5" })).toBe(20);
+    expect(effectiveLimit(20, { ASPEN_RATE_LIMIT_MULTIPLIER: "abc" })).toBe(20);
   });
 });
