@@ -44,12 +44,12 @@ export default function Blackbox() {
                     <div className="flex flex-wrap items-center gap-2 text-xs"><span className="tabular-nums text-fg-subtle">#{e.id} · {time(e.ts)}</span><Chip tone={e.phase === "containment" || e.phase === "revocation" ? "review" : "neutral"}>{PHASE[e.phase]}</Chip>
                       {e.agent_id && <span className="font-mono text-fg-muted">{e.agent_id}</span>}{e.decision && <DecisionBadge decision={e.decision} size="sm" />}<SourceBadge source={e.source} short />
                       {c && <Chip tone={c[1]}>{c[0]}</Chip>}</div>
-                    <div className="mt-1.5 text-sm text-fg-muted">{e.operation ? `${e.operation.tool ?? "operation"} · ${brl(e.operation.amount_cents)} → ${e.operation.recipient_id ?? "?"}` : e.summary ?? e.kind}{e.reason_code && <span className="text-fg-subtle"> · {REASON[e.reason_code]?.label ?? e.reason_code}</span>}</div>
+                    <div className="mt-1.5 text-sm text-fg-muted">{e.operation ? `${e.operation.tool ?? "operation"} · ${brl(e.operation.amount_cents)} → ${e.operation.recipient_id ?? "?"}` : (e.summary ?? e.kind).split(" ‖ ")[0]}{e.reason_code && <span className="text-fg-subtle"> · {REASON[e.reason_code]?.label ?? e.reason_code}</span>}</div>
                   </button>
                   {isOpen && <div className="mt-1 space-y-2 rounded-md border border-line bg-surface-2 p-3 text-xs text-fg-muted">
                     {e.chain.length > 0 && <div><div className="eyebrow text-fg-subtle">Chain of authority (human → agent)</div><div className="mt-1 flex flex-wrap items-center gap-1.5"><Chip>Human authority</Chip>{e.chain.map((c) => <span key={c.id} className="inline-flex items-center gap-1.5">→ <Chip tone="accent">{c.agent_id}</Chip></span>)}</div></div>}
                     {e.reason_code && REASON[e.reason_code] && <div><span className="text-fg-subtle">Rule: </span>{REASON[e.reason_code].rule}</div>}
-                    {e.summary && <div><span className="text-fg-subtle">Recorded: </span>{e.summary}</div>}
+                    {e.summary && <div><span className="text-fg-subtle">Recorded: </span>{e.summary.split(" ‖ ")[0]}</div>}
                     <div><span className="text-fg-subtle">Event hash </span><Mono>{e.hash.slice(0, 16)}…</Mono><span className="text-fg-subtle"> · prev </span><Mono>{e.prev_hash.slice(0, 12)}…</Mono></div></div>}
                 </li>); })}</ol>)}
           </Card>
