@@ -283,12 +283,12 @@ describe("Historical versus current state of a containment (Order 014.04)", () =
 });
 
 describe("Rate limits stay a security control", () => {
-  it("the validation multiplier never applies in production and never lowers a limit", () => {
-    expect(effectiveLimit(20, {})).toBe(20);
-    expect(effectiveLimit(20, { ASPEN_RATE_LIMIT_MULTIPLIER: "10" })).toBe(200);                              // isolated preview only
-    expect(effectiveLimit(20, { ASPEN_RATE_LIMIT_MULTIPLIER: "10", VERCEL_ENV: "preview" })).toBe(200);
-    expect(effectiveLimit(20, { ASPEN_RATE_LIMIT_MULTIPLIER: "10", VERCEL_ENV: "production" })).toBe(20);     // ignored in production
-    expect(effectiveLimit(20, { ASPEN_RATE_LIMIT_MULTIPLIER: "0.1" })).toBe(20); expect(effectiveLimit(20, { ASPEN_RATE_LIMIT_MULTIPLIER: "-5" })).toBe(20);
-    expect(effectiveLimit(20, { ASPEN_RATE_LIMIT_MULTIPLIER: "abc" })).toBe(20);
+  it("the validation multiplier scales only per-address and global limits, never per-session ones, never in production, never downward", () => {
+    const m = { ASPEN_RATE_LIMIT_MULTIPLIER: "10" };
+    expect(effectiveLimit(20, "ip:abc:sessions", {})).toBe(20);
+    expect(effectiveLimit(20, "ip:abc:sessions", m)).toBe(200); expect(effectiveLimit(20, "global:sessions", { ...m, VERCEL_ENV: "preview" })).toBe(200);
+    expect(effectiveLimit(40, "run:s_x:scn", m)).toBe(40); expect(effectiveLimit(30, "quar:s_x", m)).toBe(30);     // per-session limits untouched
+    expect(effectiveLimit(20, "ip:abc:sessions", { ...m, VERCEL_ENV: "production" })).toBe(20);                       // ignored in production
+    for (const v of ["0.1", "-5", "abc"]) expect(effectiveLimit(20, "ip:abc:x", { ASPEN_RATE_LIMIT_MULTIPLIER: v })).toBe(20);
   });
 });

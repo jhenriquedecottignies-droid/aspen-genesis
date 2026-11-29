@@ -29,12 +29,13 @@ export const db = async () => getSql();
  * Rate limits are a security control and are NOT relaxed for the public deployment. For repeatable validation from a single address on an isolated
  * preview, ASPEN_RATE_LIMIT_MULTIPLIER (>= 1) may scale the limits; it is ignored when VERCEL_ENV is "production" and when unset.
  */
-export const effectiveLimit = (limit: number, env: Record<string, string | undefined> = process.env) =>
-  env.VERCEL_ENV === "production" ? limit : Math.round(limit * Math.max(1, Number(env.ASPEN_RATE_LIMIT_MULTIPLIER) || 1));
+export const effectiveLimit = (limit: number, key = "ip:", env: Record<string, string | undefined> = process.env) =>
+  env.VERCEL_ENV === "production" || !(key.startsWith("ip:") || key.startsWith("global:")) ? limit      // only per-address and global limits scale; per-session limits are product behaviour and never change
+    : Math.round(limit * Math.max(1, Number(env.ASPEN_RATE_LIMIT_MULTIPLIER) || 1));
 
 /** Returns a 429 response if over limit, otherwise null. Fail-closed if the limiter itself fails. */
 export async function limited(key: string, limit: number, windowSec: number) {
-  try { return (await hit(await db(), key, effectiveLimit(limit), windowSec)) ? null : json({ error: "RATE_LIMITED", message: "Too many requests of this kind.", scope: key.split(":").filter((x) => !/^[0-9a-f]{20,}$/.test(x) && !/^(s|t)_/.test(x)).slice(-1)[0] ?? "request", retry_after_s: windowSec }, 429, { "Retry-After": String(windowSec) }); }
+  try { return (await hit(await db(), key, effectiveLimit(limit, key), windowSec)) ? null : json({ error: "RATE_LIMITED", message: "Too many requests of this kind.", scope: key.split(":").filter((x) => !/^[0-9a-f]{20,}$/.test(x) && !/^(s|t)_/.test(x)).slice(-1)[0] ?? "request", retry_after_s: windowSec }, 429, { "Retry-After": String(windowSec) }); }
   catch { return json({ error: "LIMITER_UNAVAILABLE" }, 503); }
 }
 export async function readJson(req: Request, maxBytes = 4096): Promise<unknown | undefined> {
