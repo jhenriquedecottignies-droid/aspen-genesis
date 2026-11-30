@@ -1,10 +1,11 @@
 "use client";
 import type { ReactNode } from "react";
+import { currentLocale } from "@/i18n";
 
 /* ---------- formatting ---------- */
-export const brl = (cents: number) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "BRL" });
+export const brl = (cents: number) => (cents / 100).toLocaleString(currentLocale(), { style: "currency", currency: "BRL" });
 export const shortId = (id: string | null | undefined, n = 8) => (id ? id.slice(0, n) : "—");
-export const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB");
+export const time = (iso: string) => new Date(iso).toLocaleTimeString(currentLocale() === "en-US" ? "en-GB" : currentLocale());
 
 /* ---------- reason codes in plain English ---------- */
 export const REASON: Record<string, { label: string; rule: string }> = {

@@ -7,6 +7,8 @@ import { Button, ErrorNotice, Notice } from "./kit";
 import { maskId } from "./mask";
 import { Onboarding } from "./onboarding";
 import { BRAND, BrandLockup } from "./brand";
+import { LangProvider, useT } from "@/i18n";
+import { LangSwitcher } from "./lang-switcher";
 
 const GROUPS: { label: string; items: { href: string; label: string; sub?: string }[] }[] = [
   { label: "Overview", items: [{ href: "/", label: "Command Center" }, { href: "/convergence", label: "Integrated Demo", sub: "Five products, one story" }] },
@@ -46,7 +48,7 @@ function Shell({ children }: { children: ReactNode }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2 text-xs md:px-8">
           <div className="text-fg-subtle"><span className="font-mono text-fg-muted" title="Only the last 4 characters are shown">{maskId(run)}</span> <span className="hidden sm:inline">· isolated · records removed by a cleanup job (typically within ~48 h, not guaranteed)</span></div>
-          <div className="flex items-center gap-2"><Link href="/privacy" className="rounded-md px-3 py-1.5 text-sm text-fg-muted hover:bg-surface-2 hover:text-fg">Privacy</Link><Button variant="ghost" onClick={() => setGuide(true)}>Guide</Button><Button variant="secondary" onClick={() => void newSession()}>New session</Button>{ending ? <span className="inline-flex items-center gap-1.5" role="group" aria-label="Confirm ending the session"><span className="text-fg-muted">Delete this session&apos;s data now?</span><Button variant="reject" onClick={() => { setEnding(false); void endSession(); }}>Delete</Button><Button variant="ghost" onClick={() => setEnding(false)}>Cancel</Button></span> : <Button variant="ghost" onClick={() => setEnding(true)}>End session</Button>}</div>
+          <div className="flex items-center gap-2"><Link href="/privacy" className="rounded-md px-3 py-1.5 text-sm text-fg-muted hover:bg-surface-2 hover:text-fg">Privacy</Link><Button variant="ghost" onClick={() => setGuide(true)}>Guide</Button><Button variant="secondary" onClick={() => void newSession()}>New session</Button>{ending ? <span className="inline-flex items-center gap-1.5" role="group" aria-label="Confirm ending the session"><span className="text-fg-muted">Delete this session&apos;s data now?</span><Button variant="reject" onClick={() => { setEnding(false); void endSession(); }}>Delete</Button><Button variant="ghost" onClick={() => setEnding(false)}>Cancel</Button></span> : <Button variant="ghost" onClick={() => setEnding(true)}>End session</Button>}<LangSwitcher /></div>
         </div>
         <main id="main" className="mx-auto max-w-6xl px-4 py-7 md:px-8">
           {notice && <div className="mb-4 flex items-start justify-between gap-3" role="status"><Notice tone="review">{notice}</Notice><Button variant="ghost" onClick={clearNotice}>Dismiss</Button></div>}
@@ -60,4 +62,4 @@ function Shell({ children }: { children: ReactNode }) {
     </>
   );
 }
-export const AppShell = ({ children }: { children: ReactNode }) => <SessionProvider><Shell>{children}</Shell></SessionProvider>;
+export const AppShell = ({ children }: { children: ReactNode }) => <LangProvider><SessionProvider><Shell>{children}</Shell></SessionProvider></LangProvider>;
