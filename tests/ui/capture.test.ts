@@ -20,6 +20,7 @@ it.skipIf(!uiEnabled || !OUT)("capture", async () => {
     await p.click(tt("Run demo B")).catch(() => {}); await sleep(2500); await p.click(tt("Run demo C")).catch(() => {}); await sleep(2500);
     await go("/convergence");
     const started = await p.click(tt("Start the demonstration")).then(() => true).catch(() => false);
+    if (started) { await sleep(600); await p.click(tt("Start in a new session")).catch(() => {}); }
     if (started) { await p.waitFor(`document.body.innerText.toLowerCase().includes(${JSON.stringify(tt("Paused for your decision").toLowerCase())})`, 60000).catch(() => {}); await sleep(500); await shot("convergence-paused"); await p.click(tt("Confirm quarantine")).catch(() => {}); await sleep(3500); await shot("convergence-summary"); }
     for (const [n, path] of PAGES) { await go(path); await shot(n); }
     p.close();
