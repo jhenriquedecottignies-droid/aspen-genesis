@@ -84,12 +84,12 @@ export const Chip = ({ children, tone = "neutral" }: { children: ReactNode; tone
 
 /* ---------- layout primitives ---------- */
 export const Card = ({ title, right, children, className = "" }: { title?: string; right?: ReactNode; children: ReactNode; className?: string }) => (
-  <section className={`min-w-0 rounded-lg border border-line bg-surface-1 ${className}`}>
+  <section className={`min-w-0 rounded-xl border border-line bg-surface-1 ${className}`}>
     {title && <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5"><h2 className="eyebrow text-fg-muted">{title}</h2>{right}</header>}
     <div className="p-4">{children}</div>
   </section>);
 export const PageHeader = ({ title, subtitle, right, eyebrow }: { title: string; subtitle: string; right?: ReactNode; eyebrow?: string }) => (
-  <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div>{eyebrow && <div className="eyebrow mb-2 text-accent-fg">{eyebrow}</div>}<h1 className="text-2xl font-semibold tracking-tight md:text-[28px]">{title}</h1><p className="mt-1.5 max-w-3xl text-sm text-fg-muted">{subtitle}</p></div>{right}</div>);
+  <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3"><div className="min-w-0 max-w-3xl">{eyebrow && <div className="eyebrow mb-2 text-accent-fg">{eyebrow}</div>}<h1 className="text-[28px] font-semibold leading-[1.15] tracking-tight md:text-[34px]">{title}</h1><p className="mt-2 text-base leading-relaxed text-fg-muted">{subtitle}</p></div>{right}</div>);
 export const Stat = ({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "allow" | "deny" | "review" }) => (
   <div className="min-w-0 rounded-lg border border-line bg-surface-1 p-4"><div className="eyebrow text-fg-subtle">{label}</div>
     <div className={`mt-1 text-2xl font-semibold tabular-nums ${tone === "allow" ? "text-allow" : tone === "deny" ? "text-deny" : tone === "review" ? "text-review" : ""}`}>{value}</div>{hint && <div className="mt-0.5 text-xs text-fg-subtle">{hint}</div>}</div>);

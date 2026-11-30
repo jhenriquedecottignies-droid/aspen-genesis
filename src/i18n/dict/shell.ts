@@ -1,5 +1,13 @@
 const d: { pt: Record<string, string>; es: Record<string, string> } = {
   pt: {
+    "Workspace": "Espaço de trabalho",
+    "Resources": "Recursos",
+    "Approvals": "Aprovações",
+    "Activity": "Atividade",
+    "Getting Started": "Primeiros passos",
+    "Digital Risk Twin": "Digital Risk Twin",
+    "Prototype · payments are simulated": "Protótipo · pagamentos simulados",
+    "Close": "Fechar",
     "Language": "Idioma",
     "Skip to content": "Ir para o conteúdo",
     "ASPEN — Command Center": "ASPEN — Central de Comando",
@@ -184,6 +192,14 @@ const d: { pt: Record<string, string>; es: Record<string, string> } = {
     "Fail-closed": "Fail-closed",
   },
   es: {
+    "Workspace": "Espacio de trabajo",
+    "Resources": "Recursos",
+    "Approvals": "Aprobaciones",
+    "Activity": "Actividad",
+    "Getting Started": "Primeros pasos",
+    "Digital Risk Twin": "Digital Risk Twin",
+    "Prototype · payments are simulated": "Prototipo · pagos simulados",
+    "Close": "Cerrar",
     "Language": "Idioma",
     "Skip to content": "Saltar al contenido",
     "ASPEN — Command Center": "ASPEN — Centro de Comando",
