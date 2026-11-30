@@ -30,10 +30,10 @@ export function TrustBorder() {
   ];
   return (
     <div key={e.id} className="reveal">
-      <ol className="grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2 lg:grid-cols-6" aria-label={t("Latest decision, from authority to consequence")}>
-        {cells.map((c, i) => (<li key={c.k} className="relative bg-surface-1 p-4"><div className="eyebrow text-fg-subtle">{i + 1} · {t(c.k)}</div><div className="mt-2">{c.body}</div>
-          {i < cells.length - 1 && <span aria-hidden className="absolute -right-2 top-1/2 z-10 hidden -translate-y-1/2 text-fg-subtle lg:block">›</span>}</li>))}
+      <ol className="grid overflow-hidden rounded-xl border border-line bg-surface-1 sm:grid-cols-2 lg:grid-cols-6 lg:divide-x lg:divide-line max-lg:divide-y max-lg:divide-line sm:max-lg:divide-y-0" aria-label={t("Latest decision, from authority to consequence")}>
+        {cells.map((c, i) => (<li key={c.k} className={`relative min-w-0 p-4 sm:max-lg:border-line ${i < 4 ? "sm:max-lg:border-b" : ""} ${i % 2 === 0 ? "sm:max-lg:border-r" : ""}`}><div className="text-xs font-medium text-fg-subtle"><span className="tabular-nums">{i + 1}</span> · {t(c.k)}</div><div className="mt-2">{c.body}</div>
+          {i < cells.length - 1 && <span aria-hidden className="absolute -right-[7px] top-1/2 z-10 hidden h-3 w-3 -translate-y-1/2 rotate-45 border-r border-t border-line bg-surface-1 lg:block" />}</li>))}
       </ol>
-      <p className="mt-2 text-[11px] text-fg-subtle">{t("Latest decision in this session (event #{id}).", { id: e.id })} <Link href="/blackbox" className="inline-block py-1.5 text-accent-fg underline underline-offset-2">{t("Inspect it in BLACKBOX →")}</Link></p>
+      <p className="mt-2 text-xs text-fg-subtle">{t("Latest decision in this session (event #{id}).", { id: e.id })} <Link href="/blackbox" className="inline-block py-1.5 text-accent-fg underline underline-offset-2">{t("Inspect it in BLACKBOX →")}</Link></p>
     </div>);
 }
