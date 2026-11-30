@@ -43,8 +43,8 @@ export const Metric = ({ label, value, hint, tone = "neutral", size = "md" }: { 
 export const MetricRow = ({ children, cols = 4 }: { children: ReactNode; cols?: 2 | 3 | 4 }) => (
   <div className={`grid gap-x-8 gap-y-6 border-y border-line py-5 ${cols === 2 ? "grid-cols-2" : cols === 3 ? "grid-cols-2 md:grid-cols-3" : "grid-cols-2 md:grid-cols-4"}`}>{children}</div>);
 /** Status pill: dot + text. Semantic tone only when it carries meaning. */
-export const Pill = ({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) => (
-  <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium ${SOFT[tone]} ${tone === "neutral" ? "text-fg-muted" : TEXT[tone]}`}><span aria-hidden className={`h-1.5 w-1.5 rounded-full ${DOT[tone]}`} />{children}</span>);
+export const Pill = ({ tone = "neutral", children, dot = true }: { tone?: Tone; children: ReactNode; dot?: boolean }) => (
+  <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium leading-snug ${SOFT[tone]} ${tone === "neutral" ? "text-fg-muted" : TEXT[tone]}`}>{dot && <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${DOT[tone]}`} />}{children}</span>);
 /** The single most important message on a screen. */
 export const Callout = ({ tone = "neutral", title, children, action }: { tone?: Tone; title: string; children?: ReactNode; action?: ReactNode }) => (
   <div className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border p-5 ${SOFT[tone]}`}>

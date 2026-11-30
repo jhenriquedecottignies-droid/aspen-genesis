@@ -112,7 +112,7 @@ export default function Sentinel() {
             <ul className="grid grid-cols-1 gap-x-8 gap-y-1 text-sm sm:grid-cols-2">{SOURCES.map(([k, l]) => (<li key={k} className="flex items-center justify-between"><span className="text-fg-muted">{t(l)}</span><span className="font-semibold tabular-nums">{bySrc(k)}</span></li>))}</ul></div>
         </Disclosure></div>
 
-        <Section title={t("Decisions")} hint={t("Full history, for investigation.")} right={<div className="flex gap-1" role="group" aria-label={t("Filter decisions")}>{(["ALL", "ALLOW", "DENY", "REVIEW"] as const).map((x) => <Button key={x} variant={f === x ? "secondary" : "ghost"} onClick={() => setF(x)}>{x === "ALL" ? t("ALL") : x}</Button>)}</div>}>
+        <Section title={t("Decisions")} hint={t("Full history, for investigation.")} right={<div className="flex flex-wrap gap-1" role="group" aria-label={t("Filter decisions")}>{(["ALL", "ALLOW", "DENY", "REVIEW"] as const).map((x) => <Button key={x} variant={f === x ? "secondary" : "ghost"} onClick={() => setF(x)}>{x === "ALL" ? t("ALL") : x}</Button>)}</div>}>
           {rows.length === 0 ? <EmptyState title={t("No decisions to show")} hint={t("Run a demonstration from the Command Center or a mission from the Authority Flow page.")} /> :
             <Table caption={t("SENTINEL decisions")} head={["Time", "Source", "Agent", "Decision", "Amount", "Rule and justification", "Consequence"].map((h) => t(h))}>{rows.map((e) => (
               <tr key={e.id}><td className="px-3 py-2.5 tabular-nums text-fg-subtle">{time(e.ts)}</td><td className="px-3 py-2.5"><SourceBadge source={e.source} /></td><td className="px-3 py-2.5 font-mono">{e.agent_id ?? t("unknown")}</td>

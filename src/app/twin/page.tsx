@@ -37,7 +37,7 @@ const WERR: Record<WhatIfError, () => string> = {
   IS_ROOT: () => tr("A root mandate has no delegation relation to remove."),
 };
 
-const StatusPill = ({ s }: { s: Status }) => <Pill tone={STATUS[s].tone}><span aria-hidden>{STATUS[s].glyph}</span>{STATUS[s].label()}</Pill>;
+const StatusPill = ({ s }: { s: Status }) => <Pill tone={STATUS[s].tone} dot={false}><span aria-hidden>{STATUS[s].glyph}</span>{STATUS[s].label()}</Pill>;
 const fm = (m: Money) => (m.ok ? brl(m.cents) : tr("Unavailable"));
 const when = (iso: string | null) => (iso && !Number.isNaN(Date.parse(iso)) ? new Date(iso).toLocaleString(currentLocale() === "en-US" ? "en-GB" : currentLocale(), { dateStyle: "short", timeStyle: "short" }) : tr("Unknown"));
 /** "1500", "1.500,50", "1500.5" → integer cents; null if not a valid non-negative amount. */

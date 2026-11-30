@@ -5,7 +5,7 @@ import { DICT } from "../../src/i18n/dict";
 
 /** Order 016-C: language switcher, persistence, session preservation, overflow in EN/PT/ES. Needs a running server (ASPEN_UI_BASE) and Chrome. Optional ASPEN_SHOTS_DIR saves screenshots. */
 const T = 180_000; const SHOTS = process.env.ASPEN_SHOTS_DIR; let browser: Browser;
-const PAGES = ["/", "/convergence", "/passport", "/sentinel", "/sandbox", "/immune", "/blackbox", "/authority", "/authorization", "/activity", "/privacy", "/design-system"];
+const PAGES = ["/", "/convergence", "/passport", "/sentinel", "/sandbox", "/immune", "/blackbox", "/authority", "/authorization", "/activity", "/privacy", "/design-system", "/twin", "/start"];
 const overflow = (p: Page) => p.eval<boolean>("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1");
 const setLang = (p: Page, l: string) => p.eval(`localStorage.setItem("aspen_lang", "${l}"); 1`);
 async function shot(p: Page, name: string) { if (!SHOTS) return; mkdirSync(SHOTS, { recursive: true }); const r = await p.send("Page.captureScreenshot", { format: "png" }) as unknown as { result: { data: string } }; writeFileSync(`${SHOTS}/${name}.png`, Buffer.from(r.result.data, "base64")); }
@@ -47,7 +47,7 @@ describe.skipIf(!uiEnabled)("i18n (real browser)", () => {
     } finally { p.close(); }
   }, T);
 
-  for (const lang of ["en", "pt", "es"]) for (const w of [390, 1440]) {
+  for (const lang of ["en", "pt", "es"]) for (const w of [320, 390, 1440]) {
     it(`no horizontal overflow and the document language is ${lang} on every page @${w}`, async () => {
       const p = await browser.page(w, w < 500 ? 844 : 900); try {
         await p.fresh(); await p.eval(`localStorage.setItem("aspen_onboarded","1"); 1`); await setLang(p, lang);
