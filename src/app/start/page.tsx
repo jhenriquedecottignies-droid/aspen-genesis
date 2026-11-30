@@ -4,8 +4,11 @@ import { useState } from "react";
 import { useT } from "@/i18n";
 import { Callout, Disclosure, Hero, Pill, Section, type Tone } from "@/ui/ds";
 
-const BASE = "https://YOUR-ASPEN-HOST";
-const CURL_SESSION = `# 1. Create a session. The response body carries the session id;
+const BASE = "$ASPEN_URL";   // a shell variable in the samples (no literal address in the source)
+const CURL_SESSION = `# 0. Point ASPEN_URL at the deployment you are calling (its address, without a trailing slash).
+export ASPEN_URL=<address-of-the-aspen-deployment>
+
+# 1. Create a session. The response body carries the session id;
 #    the Set-Cookie header carries the session's admin capability.
 curl -s -i -c aspen.jar -X POST ${BASE}/api/v1/sessions
 # -> 201  {"session_id":"s_xxxxxxxxxxxxxxxx"}`;
@@ -107,7 +110,7 @@ export default function Start() {
             <div className="min-w-0"><div className="font-medium">{h}</div><p className="mt-0.5 text-sm text-fg-muted">{p}</p></div></li>))}</ol>
       </Section>
 
-      <Section title={t("The smallest real flow")} hint={t("These are the routes the public demo implements today. Replace YOUR-ASPEN-HOST with the address of the demo.")}>
+      <Section title={t("The smallest real flow")} hint={t("These are the routes the public demo implements today. Set ASPEN_URL to the address of the demo.")}>
         <div className="mb-4"><Callout tone="review" title={t("Internal demo API, not a ready public integration")}>
           {t("Steps that change a session need the session admin capability: an HttpOnly cookie set when the session is created, valid only for that session, for 24 hours. Use the same cookie jar for every call. Reading a session needs only its id.")}</Callout></div>
         <Disclosure summary={t("Show the curl commands (create a session, run a demonstration, read the evidence)")}>
