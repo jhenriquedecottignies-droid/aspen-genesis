@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { tr } from "@/i18n";
 import { useSession } from "./session";
 import type { Result } from "../blackbox/reconstruct";
 
@@ -15,7 +16,7 @@ export function useIncident(f: IncidentFilters = {}) {
     if (!run) return; let dead = false;
     const q = new URLSearchParams(); for (const [k, v] of Object.entries(f)) if (v !== undefined && v !== "") q.set(k, String(v));
     fetch(`/api/v1/sessions/${run}/incident?${q}`).then(async (r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-      .then((j) => { if (!dead) { setData(j); setErr(null); } }).catch(() => { if (!dead) setErr("Could not load the reconstruction."); });
+      .then((j) => { if (!dead) { setData(j); setErr(null); } }).catch(() => { if (!dead) setErr(tr("Could not load the reconstruction.")); });
     return () => { dead = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, n, key]);

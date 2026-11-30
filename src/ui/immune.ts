@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { tr } from "@/i18n";
 import { useSession } from "./session";
 import type { Alert } from "../immune/detect";
 
@@ -15,13 +16,13 @@ export function useImmune() {
   const n = state?.events.length ?? 0;
   const load = useCallback(async () => {
     if (!run) return;
-    try { const r = await fetch(`/api/v1/sessions/${run}/immune`); if (!r.ok) throw new Error(); setData(await r.json()); setErr(null); } catch { setErr("Could not load detection results."); }
+    try { const r = await fetch(`/api/v1/sessions/${run}/immune`); if (!r.ok) throw new Error(); setData(await r.json()); setErr(null); } catch { setErr(tr("Could not load detection results.")); }
   }, [run]);
   useEffect(() => { void load(); }, [load, n]);
   const contain = useCallback(async (agent_id: string, opts: { alert_id?: string; include_shared?: boolean } = {}): Promise<QResult | null> => {
     if (!run) return null; setBusy(true);
     try { const r = await fetch(`/api/v1/sessions/${run}/quarantine`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ agent_id, ...opts }) }); const j = await r.json().catch(() => ({})); return { ...j, http: r.status } as QResult; }
-    catch { setErr("Network error."); return null; } finally { setBusy(false); await refresh(); await load(); }
+    catch { setErr(tr("Network error.")); return null; } finally { setBusy(false); await refresh(); await load(); }
   }, [run, refresh, load]);
   return { data, err, busy, contain };
 }

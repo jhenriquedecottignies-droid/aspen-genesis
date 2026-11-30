@@ -1,10 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Fragment } from "react";
+import { useT } from "@/i18n";
 import { useSession } from "./session";
 import { Chip, DecisionBadge, REASON, brl } from "./kit";
 import type { Incident } from "./incident";
 
+const fill = (s: string, m: Record<string, React.ReactNode>) => s.split(/(\{\w+\})/).map((p, i) => { const k = p.slice(1, -1); return p.startsWith("{") && k in m ? <Fragment key={i}>{m[k]}</Fragment> : p; });
 type Snap = Incident["snapshot"]["mandates"][number];
 
 /**
@@ -13,6 +16,7 @@ type Snap = Incident["snapshot"]["mandates"][number];
  * backend reports them. Shared authority that was NOT revoked is drawn as such (partial containment). It never claims anything about capabilities outside ASPEN.
  */
 export function ContainmentMap({ agent, compact = false }: { agent: string; compact?: boolean }) {
+  const { t } = useT();
   const { run, state } = useSession();
   const [now, setNow] = useState<Incident | null>(null); const [before, setBefore] = useState<Incident | null>(null);
   const n = state?.events.length ?? 0;
@@ -30,7 +34,7 @@ export function ContainmentMap({ agent, compact = false }: { agent: string; comp
   if (!now) return null;
   const q = now.timeline.find((e) => e.kind === "quarantine" && e.agent_id === agent);
   if (!q || !before) return (
-    <div className="rounded-lg border border-dashed border-line-strong p-4 text-sm text-fg-muted">No quarantine has been recorded for <span className="font-mono">{agent}</span> in this session. When a human confirms one, this view shows the authority before and after, from the recorded state.</div>);
+    <div className="rounded-lg border border-dashed border-line-strong p-4 text-sm text-fg-muted">{fill(t("No quarantine has been recorded for {agent} in this session. When a human confirms one, this view shows the authority before and after, from the recorded state."), { agent: <span className="font-mono">{agent}</span> })}</div>);
 
   const qEvents = now.timeline.filter((e) => e.kind === "quarantine" && e.agent_id === agent);
   const quarantinedIds = new Set(qEvents.map((e) => e.mandate_id));
@@ -56,12 +60,12 @@ export function ContainmentMap({ agent, compact = false }: { agent: string; comp
       return (<li key={m.id} className="relative">
         <div className={`rounded-md border px-2.5 py-1.5 text-xs ${border}`} data-state={kind} data-agent={m.agent_id}>
           <div className="flex flex-wrap items-center gap-1.5"><span className={`font-mono ${kind === "revoked" ? "line-through decoration-deny" : ""}`}>{m.agent_id}</span>
-            {kind === "revoked" && <Chip tone="deny">revoked{m.revoked_event_id ? ` · #${m.revoked_event_id}` : ""}</Chip>}
-            {kind === "kept" && <Chip tone="review">not revoked · shared authority</Chip>}
-            {kind === "suspect" && <Chip tone="accent">under review</Chip>}
-            {kind === "active" && <Chip tone="allow">active</Chip>}
-            {wasHit && phase === "after" && kind === "revoked" && <span className="text-fg-subtle">cut by the quarantine</span>}</div>
-          <div className="mt-0.5 text-fg-subtle">{m.label ?? "mandate"} · {brl(m.used_cents)} used of {brl(m.cap_cents)}</div></div>
+            {kind === "revoked" && <Chip tone="deny">{m.revoked_event_id ? t("revoked · #{id}", { id: m.revoked_event_id }) : t("revoked")}</Chip>}
+            {kind === "kept" && <Chip tone="review">{t("not revoked · shared authority")}</Chip>}
+            {kind === "suspect" && <Chip tone="accent">{t("under review")}</Chip>}
+            {kind === "active" && <Chip tone="allow">{t("active")}</Chip>}
+            {wasHit && phase === "after" && kind === "revoked" && <span className="text-fg-subtle">{t("cut by the quarantine")}</span>}</div>
+          <div className="mt-0.5 text-fg-subtle">{t("{label} · {used} used of {cap}", { label: m.label ?? t("mandate"), used: brl(m.used_cents), cap: brl(m.cap_cents) })}</div></div>
         {kids(m.id).length > 0 && <ul className="ml-3 mt-1.5 space-y-1.5 border-l border-line-strong pl-3">{kids(m.id).map((k) => node(k, depth + 1))}</ul>}
       </li>);
     };
@@ -70,27 +74,27 @@ export function ContainmentMap({ agent, compact = false }: { agent: string; comp
   const pane = (title: string, sub: string, ms: Snap[], phase: "before" | "after") => (
     <div className={phase === "after" ? "reveal" : ""} key={phase + q.id}>
       <div className="mb-2"><div className="eyebrow text-fg-muted">{title}</div><div className="text-[11px] text-fg-subtle">{sub}</div></div>
-      <div className="space-y-3"><div className="flex items-center gap-2 text-xs text-fg-muted"><Chip>Human authority</Chip><span aria-hidden>↓</span></div>
+      <div className="space-y-3"><div className="flex items-center gap-2 text-xs text-fg-muted"><Chip>{t("Human authority")}</Chip><span aria-hidden>↓</span></div>
         {rootsFor(ms).map((r) => <Tree key={r.id} ms={ms} phase={phase} root={r} />)}</div>
     </div>);
   const partial = nowSame.some((m) => m.agent_id === agent && !m.revoked);
   return (
-    <div className="rounded-lg border border-line bg-surface-1 p-4" aria-label={`Digital Quarantine of ${agent}`}>
-      <div className="mb-3 flex flex-wrap items-center gap-2"><h3 className="font-medium">Digital Quarantine · <span className="font-mono">{agent}</span></h3>
-        <Chip tone={partial ? "review" : "allow"}>{partial ? "partial: shared authority left active" : "complete for the authority it held"}</Chip>
-        <span className="text-xs text-fg-subtle">recorded as event{now.timeline.filter((e) => e.kind === "quarantine" && e.agent_id === agent).length > 1 ? "s" : ""} {now.timeline.filter((e) => e.kind === "quarantine" && e.agent_id === agent).map((e) => `#${e.id}`).join(", ")}</span></div>
+    <div className="rounded-lg border border-line bg-surface-1 p-4" aria-label={t("Digital Quarantine of {agent}", { agent })}>
+      <div className="mb-3 flex flex-wrap items-center gap-2"><h3 className="font-medium">{fill(t("Digital Quarantine · {agent}"), { agent: <span className="font-mono">{agent}</span> })}</h3>
+        <Chip tone={partial ? "review" : "allow"}>{t(partial ? "partial: shared authority left active" : "complete for the authority it held")}</Chip>
+        <span className="text-xs text-fg-subtle">{t(now.timeline.filter((e) => e.kind === "quarantine" && e.agent_id === agent).length > 1 ? "recorded as events {ids}" : "recorded as event {ids}", { ids: now.timeline.filter((e) => e.kind === "quarantine" && e.agent_id === agent).map((e) => `#${e.id}`).join(", ") })}</span></div>
       <div className={`grid gap-6 ${compact ? "" : "md:grid-cols-2"}`}>
-        {pane("Before", `as of event #${q.id - 1}`, before.snapshot.mandates, "before")}
-        {pane("After", `now, event #${now.snapshot.as_of_event ?? now.timeline[now.timeline.length - 1]?.id ?? q.id}`, nowSame, "after")}
+        {pane(t("Before"), t("as of event #{id}", { id: q.id - 1 }), before.snapshot.mandates, "before")}
+        {pane(t("After"), t("now, event #{id}", { id: now.snapshot.as_of_event ?? now.timeline[now.timeline.length - 1]?.id ?? q.id }), nowSame, "after")}
       </div>
       <div className="mt-4 grid gap-3 border-t border-line pt-3 text-xs md:grid-cols-2">
-        <div><div className="eyebrow text-fg-subtle">Requests by {agent} after the quarantine</div>
-          {afterAttempts.length === 0 ? <p className="mt-1 text-fg-muted">No request under the contained mandates since the quarantine yet.</p> :
-            <ul className="mt-1 space-y-1">{afterAttempts.slice(0, 3).map((e) => <li key={e.id} className="flex flex-wrap items-center gap-2"><span className="tabular-nums text-fg-subtle">#{e.id}</span>{e.decision && <DecisionBadge decision={e.decision} size="sm" />}<span className="text-fg-muted">{REASON[e.reason_code ?? ""]?.label ?? e.reason_code}</span><span className="text-fg-subtle">· {e.consequence === "NOT_EXECUTED" ? "not executed" : e.consequence === "EXECUTED_SIMULATED" ? "executed (simulated)" : ""}</span></li>)}</ul>}</div>
-        <div><div className="eyebrow text-fg-subtle">Unrelated agents</div>
-          <p className="mt-1 text-fg-muted">{unrelated.length ? <>Still holding active authority: {unrelated.map((a) => <span key={a} className="mr-1.5 font-mono">{a}</span>)}</> : "None share this authority tree."}</p></div>
+        <div><div className="eyebrow text-fg-subtle">{t("Requests by {agent} after the quarantine", { agent })}</div>
+          {afterAttempts.length === 0 ? <p className="mt-1 text-fg-muted">{t("No request under the contained mandates since the quarantine yet.")}</p> :
+            <ul className="mt-1 space-y-1">{afterAttempts.slice(0, 3).map((e) => <li key={e.id} className="flex flex-wrap items-center gap-2"><span className="tabular-nums text-fg-subtle">#{e.id}</span>{e.decision && <DecisionBadge decision={e.decision} size="sm" />}<span className="text-fg-muted">{REASON[e.reason_code ?? ""] ? t(REASON[e.reason_code ?? ""].label) : e.reason_code}</span><span className="text-fg-subtle">· {e.consequence === "NOT_EXECUTED" ? t("not executed") : e.consequence === "EXECUTED_SIMULATED" ? t("executed (simulated)") : ""}</span></li>)}</ul>}</div>
+        <div><div className="eyebrow text-fg-subtle">{t("Unrelated agents")}</div>
+          <p className="mt-1 text-fg-muted">{unrelated.length ? <>{fill(t("Still holding active authority: {agents}"), { agents: unrelated.map((a) => <span key={a} className="mr-1.5 font-mono">{a}</span>) })}</> : t("None share this authority tree.")}</p></div>
       </div>
-      {issuedLater > 0 && <p className="mt-2 text-[11px] text-fg-subtle">{issuedLater} active mandate(s) were issued to {agent} after the quarantine. They are not part of this picture and are judged on their own.</p>}
-      <p className="mt-3 text-[11px] text-fg-subtle">Scope: revokes the mandates the agent held in this session. It does not rotate or disable its credential or anything outside ASPEN. <Link href="/blackbox" className="inline-block py-1.5 text-accent-fg underline underline-offset-2">Reconstruct in BLACKBOX →</Link></p>
+      {issuedLater > 0 && <p className="mt-2 text-[11px] text-fg-subtle">{t("{n} active mandate(s) were issued to {agent} after the quarantine. They are not part of this picture and are judged on their own.", { n: issuedLater, agent })}</p>}
+      <p className="mt-3 text-[11px] text-fg-subtle">{t("Scope: revokes the mandates the agent held in this session. It does not rotate or disable its credential or anything outside ASPEN.")} <Link href="/blackbox" className="inline-block py-1.5 text-accent-fg underline underline-offset-2">{t("Reconstruct in BLACKBOX →")}</Link></p>
     </div>);
 }

@@ -1,6 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
-import { currentLocale } from "@/i18n";
+import { currentLocale, useT } from "@/i18n";
 
 /* ---------- formatting ---------- */
 export const brl = (cents: number) => (cents / 100).toLocaleString(currentLocale(), { style: "currency", currency: "BRL" });
@@ -60,8 +60,9 @@ export function DecisionBadge({ decision, size = "md" }: { decision: string | nu
     DENY: ["DENY", "bg-deny-soft text-deny border-deny/30", <Icon.x key="i" />],
     REVIEW: ["REVIEW", "bg-review-soft text-review border-review/30", <Icon.pause key="i" />],
   };
-  const [t, c, ic] = map[decision ?? ""] ?? [decision ?? "—", "bg-surface-3 text-fg-muted border-line-strong", null];
-  return <span className={`inline-flex items-center gap-1 rounded-sm border px-1.5 ${size === "sm" ? "text-[11px] py-0" : "text-xs py-0.5"} font-semibold tracking-wide ${c}`}>{ic}{t}</span>;
+  const { t } = useT();
+  const [w, c, ic] = map[decision ?? ""] ?? [decision ?? "—", "bg-surface-3 text-fg-muted border-line-strong", null];
+  return <span className={`inline-flex items-center gap-1 rounded-sm border px-1.5 ${size === "sm" ? "text-[11px] py-0" : "text-xs py-0.5"} font-semibold tracking-wide ${c}`}>{ic}{t(w)}</span>;
 }
 const SRC: Record<string, [string, string]> = {
   real_agent: ["REAL LLM AGENT", "border-accent/40 text-accent-fg bg-accent-soft"],
@@ -72,8 +73,9 @@ const SRC: Record<string, [string, string]> = {
 };
 const SHORT: Record<string, string> = { real_agent: "REAL LLM", deterministic_fallback: "FALLBACK", deterministic_scenario: "SCENARIO", human_authority: "HUMAN", external: "EXTERNAL" };
 export function SourceBadge({ source, short }: { source: string; short?: boolean }) {
-  const [t, c] = SRC[source] ?? [source, "border-line-strong text-fg-muted bg-surface-3"];
-  return <span className={`inline-block whitespace-nowrap rounded-sm border px-1.5 py-0.5 text-[11px] font-semibold tracking-wide ${c}`} title={t}>{short ? SHORT[source] ?? t : t}</span>;
+  const { t } = useT();
+  const [w, c] = SRC[source] ?? [source, "border-line-strong text-fg-muted bg-surface-3"];
+  return <span className={`inline-block whitespace-nowrap rounded-sm border px-1.5 py-0.5 text-[11px] font-semibold tracking-wide ${c}`} title={t(w)}>{t(short ? SHORT[source] ?? w : w)}</span>;
 }
 export const Chip = ({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "deny" | "review" | "allow" | "accent" }) => {
   const c = { neutral: "border-line-strong text-fg-muted", deny: "border-deny/40 text-deny", review: "border-review/40 text-review", allow: "border-allow/40 text-allow", accent: "border-accent/40 text-accent-fg" }[tone];
@@ -99,9 +101,10 @@ export function Button({ children, onClick, disabled, variant = "primary", type 
   return <button type={type} onClick={onClick} disabled={disabled || busy} aria-busy={busy} className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${v}`}>{busy && <span aria-hidden className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />}{children}</button>;
 }
 export const BudgetBar = ({ consumed, cap, label }: { consumed: number; cap: number; label?: string }) => {
+  const { t } = useT();
   const pct = cap ? Math.min(100, (consumed / cap) * 100) : 0;
-  return (<div><div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={label ?? "Budget consumed"}><div className="h-full rounded-full bg-allow" style={{ width: `${pct}%` }} /></div>
-    <div className="mt-1 flex justify-between text-[11px] tabular-nums text-fg-subtle"><span>{brl(consumed)} used</span><span>{brl(cap - consumed)} available of {brl(cap)}</span></div></div>);
+  return (<div><div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={label ?? t("Budget consumed")}><div className="h-full rounded-full bg-allow" style={{ width: `${pct}%` }} /></div>
+    <div className="mt-1 flex justify-between text-[11px] tabular-nums text-fg-subtle"><span>{t("{amount} used", { amount: brl(consumed) })}</span><span>{t("{amount} available of {cap}", { amount: brl(cap - consumed), cap: brl(cap) })}</span></div></div>);
 };
 
 /* ---------- states ---------- */
@@ -112,10 +115,13 @@ export const ErrorNotice = ({ children }: { children: ReactNode }) => (<div role
 export const Notice = ({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "review" }) => (<div className={`rounded-md border p-3 text-sm ${tone === "review" ? "border-review/40 bg-review-soft text-review" : "border-line-strong bg-surface-2 text-fg-muted"}`}>{children}</div>);
 
 /* ---------- table ---------- */
-export const Table = ({ head, children, caption }: { head: string[]; children: ReactNode; caption?: string }) => (
-  <div className="overflow-x-auto rounded-md border border-line" tabIndex={0} role="region" aria-label="Scrollable table"><table className="w-full min-w-[640px] text-left text-[13px]">{caption && <caption className="sr-only">{caption}</caption>}
+export const Table = ({ head, children, caption }: { head: string[]; children: ReactNode; caption?: string }) => {
+  const { t } = useT();
+  return (
+  <div className="overflow-x-auto rounded-md border border-line" tabIndex={0} role="region" aria-label={t("Scrollable table")}><table className="w-full min-w-[640px] text-left text-[13px]">{caption && <caption className="sr-only">{caption}</caption>}
     <thead className="bg-surface-2 text-[11px] uppercase tracking-[0.08em] text-fg-subtle"><tr>{head.map((h) => <th key={h} scope="col" className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>
     <tbody className="divide-y divide-line">{children}</tbody></table></div>);
+};
 
 /* ---------- additions (Order 009) ---------- */
 export const Eyebrow = ({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "accent" | "subtle" }) => (
@@ -129,8 +135,9 @@ export const Figure = ({ label, value, hint, tone }: { label: string; value: Rea
     {hint && <div className="mt-1 text-xs text-fg-subtle">{hint}</div>}</div>);
 /** Three-part authority bar: used (executed) / preserved (still available) of what was granted. */
 export const AuthorityBar = ({ granted, used }: { granted: number; used: number }) => {
+  const { t } = useT();
   const pct = granted ? Math.min(100, (used / granted) * 100) : 0;
-  return (<div role="img" aria-label={`Authority granted ${brl(granted)}, used ${brl(used)}, preserved ${brl(Math.max(granted - used, 0))}`}>
+  return (<div role="img" aria-label={t("Authority granted {granted}, used {used}, preserved {preserved}", { granted: brl(granted), used: brl(used), preserved: brl(Math.max(granted - used, 0)) })}>
     <div className="flex h-2 w-full overflow-hidden rounded-full bg-surface-3"><div className="h-full bg-allow" style={{ width: `${pct}%` }} /><div className="h-full bg-fg-muted/60" style={{ width: `${100 - pct}%` }} /></div>
-    <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-fg-muted"><span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-allow" />Used {brl(used)}</span><span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-fg-muted/60" />Preserved {brl(Math.max(granted - used, 0))}</span><span className="text-fg-subtle">of {brl(granted)} granted</span></div></div>);
+    <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-fg-muted"><span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-allow" />{t("Used {amount}", { amount: brl(used) })}</span><span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-fg-muted/60" />{t("Preserved {amount}", { amount: brl(Math.max(granted - used, 0)) })}</span><span className="text-fg-subtle">{t("of {amount} granted", { amount: brl(granted) })}</span></div></div>);
 };

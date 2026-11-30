@@ -4,6 +4,7 @@ import { Button } from "./kit";
 import { useSession } from "./session";
 import { useRouter } from "next/navigation";
 import { BRAND, BrandLockup } from "./brand";
+import { useT } from "@/i18n";
 
 const STEPS = [
   { eyebrow: "ASPEN", title: BRAND.descriptor, body: "ASPEN gives every autonomous AI agent an identity, a limit and an accountable record, so autonomy can scale without losing control.", pillars: true },
@@ -14,7 +15,7 @@ const STEPS = [
   { eyebrow: "Start", title: "Watch one authority travel through all five products.", body: "The integrated demonstration takes about a minute: a human grants limited authority, an agent oversteps, SENTINEL blocks it, IMMUNE raises an alert, you confirm a quarantine, and BLACKBOX reconstructs the incident. Fixture agents, simulated payments." },
 ];
 export function Onboarding({ onClose }: { onClose: () => void }) {
-  const [i, setI] = useState(0); const router = useRouter(); const ref = useRef<HTMLDivElement>(null);
+  const { t } = useT(); const [i, setI] = useState(0); const router = useRouter(); const ref = useRef<HTMLDivElement>(null);
   // Focus trap: focus moves into the dialog, Tab/Shift+Tab cycle inside it, Escape closes, focus returns to the opener. The page behind is inert.
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null; ref.current?.focus();
@@ -36,17 +37,17 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-canvas/90 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="ob-title">
       <div ref={ref} tabIndex={-1} className="my-auto w-full max-w-xl rounded-lg border border-line-strong bg-surface-1 p-6 outline-none md:p-8">
         <div className="mb-8 flex items-center justify-between"><BrandLockup height={20} /><span className="text-[11px] tabular-nums text-fg-subtle">{i + 1} / {STEPS.length}</span></div>
-        <div className="eyebrow text-accent-fg">{s.eyebrow}</div>
-        <h2 id="ob-title" className="mt-2 text-xl font-semibold leading-snug tracking-tight md:text-2xl">{s.title}</h2>
-        <p className="mt-3 text-sm leading-relaxed text-fg-muted">{s.body}</p>
-        {s.pillars && <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-subtle"><span className="eyebrow">{BRAND.pillars.replaceAll(" · ", "  ·  ")}</span></div>}
-        {last && <div className="mt-5 flex items-center gap-3"><span className="rule-accent" /><span className="text-sm text-fg">{BRAND.motto}</span></div>}
+        <div className="eyebrow text-accent-fg">{t(s.eyebrow)}</div>
+        <h2 id="ob-title" className="mt-2 text-xl font-semibold leading-snug tracking-tight md:text-2xl">{t(s.title)}</h2>
+        <p className="mt-3 text-sm leading-relaxed text-fg-muted">{t(s.body)}</p>
+        {s.pillars && <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-subtle"><span className="eyebrow">{t(BRAND.pillars).replaceAll(" · ", "  ·  ")}</span></div>}
+        {last && <div className="mt-5 flex items-center gap-3"><span className="rule-accent" /><span className="text-sm text-fg">{t(BRAND.motto)}</span></div>}
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
           <div className="flex gap-1.5" aria-hidden>{STEPS.map((_, k) => <span key={k} className={`h-1 w-6 rounded-full ${k === i ? "bg-accent" : "bg-surface-3"}`} />)}</div>
           <div className="flex gap-2">
-            <Button variant="ghost" onClick={onClose}>Skip</Button>
-            {i > 0 && <Button variant="secondary" onClick={() => setI(i - 1)}>Back</Button>}
-            {last ? <Button onClick={go}>Open the integrated demo</Button> : <Button onClick={() => setI(i + 1)}>Next</Button>}
+            <Button variant="ghost" onClick={onClose}>{t("Skip")}</Button>
+            {i > 0 && <Button variant="secondary" onClick={() => setI(i - 1)}>{t("Back")}</Button>}
+            {last ? <Button onClick={go}>{t("Open the integrated demo")}</Button> : <Button onClick={() => setI(i + 1)}>{t("Next")}</Button>}
           </div>
         </div>
       </div>
