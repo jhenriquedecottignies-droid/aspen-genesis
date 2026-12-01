@@ -6,6 +6,8 @@ AUTONOMY · GOVERNANCE
 
 Live demo (no login, **simulated payments**): **https://aspen-genesis.vercel.app**
 
+> **Note on versions:** at submission time the public demo runs the previously released build (`36a6587`). This repository also contains the later Digital Risk Twin V0.1 (`/twin`) and the Getting Started page (`/start`), which are **not** deployed on the public demo; run the repository locally to see them (section 11).
+
 ASPEN gives autonomous AI agents an identity, a bounded authority and an accountable record. This repository is **ASPEN Genesis (integrated edition)**: five products on one shared core. **PASSPORT** (identity and authority) and **SENTINEL** (runtime authorization) are the deepest; **SANDBOX** (adversarial testing), **IMMUNE** (detection and supervised containment) and **BLACKBOX** (evidence and forensic reconstruction) are first functional versions (v0.1) built on the same mandates, events and sessions.
 
 > Evaluation prototype. Payments are simulated: no real money moves. Not a production-ready system for critical environments.
@@ -164,8 +166,8 @@ Built during Hack Brasil 2026 in a repository created after the opening session;
 
 ## 16. License
 
-**No license has been published yet.** A proprietary, source-available evaluation license is under review by the project owner and will be added as `LICENSE`. Until then no open-source license applies and all rights are reserved. Ownership of the code and the brand assets has not been legally confirmed, and no trademark availability or registration is claimed.
+Proprietary, **source-available evaluation license** (see [`LICENSE`](LICENSE)); it is **not** open source. Hack Brasil evaluators, and anyone for evaluation until 15/12/2026, may read, build, run and test the code and the demo; commercial use and redistribution need written permission. Ownership of the code and the brand assets has not been legally reviewed, and no trademark availability or registration is claimed.
 
 ## 17. Security reports
 
-No reporting channel has been defined yet. Until one is published here, please do not publish vulnerability details; local testing of the code is welcome.
+Report vulnerabilities privately as described in [`SECURITY.md`](SECURITY.md).
