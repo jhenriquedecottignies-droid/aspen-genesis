@@ -55,7 +55,9 @@ Authority starts with a human, is issued as a signed **mandate**, can only **shr
 
 **Integrated demonstration** (`/convergence`): twelve steps from a human's limited authority to reconstruction, using the real endpoints: SANDBOX test → signed root mandate → identities → attenuated delegation → allowed payment → three improper attempts → blocked → IMMUNE alert → **your** quarantine confirmation → next attempt refused (an unrelated agent still works) → BLACKBOX reconstruction → remaining authority. Agents in this story are deterministic fixtures; payments are simulated.
 
-The Command Center also shows *Authority & Exposure* figures (granted, used, preserved, revoked, blocked), which only read existing data. They are **not** a Digital Risk Twin, which is on the roadmap.
+The Command Center also shows *Authority & Exposure* figures (granted, used, preserved, revoked, blocked), which only read existing data.
+
+**Digital Risk Twin V0.1** (`/twin`): a deterministic, **read-only** exposure analysis over the authority recorded in your session, with a what-if simulation that never writes anything. Exposure is **not a probability of loss**; what the session data does not support (for example signature validity or losses) is shown as unavailable, not estimated. Formulas, feasibility gate and limitations: [`src/twin/README.md`](src/twin/README.md). Continuous risk intelligence remains on the roadmap.
 
 ## 5. Architecture
 
@@ -150,7 +152,7 @@ All five products exist as working first versions. What is not built is listed h
 | SANDBOX | scenario authoring, scheduled and regression suites, simulation of consequences beyond the eight scenarios | ROADMAP |
 | IMMUNE | tunable policies, automatic containment under policy, credential-level revocation, integrations | ROADMAP |
 | BLACKBOX | immutable external anchoring of evidence, cross-session investigation, export for audit | ROADMAP |
-| Digital Risk Twin | continuous operational risk intelligence across the five products (not started; the Command Center only reads existing data) | ROADMAP |
+| Digital Risk Twin | V0.1 implemented (read-only exposure simulator, `/twin`); continuous operational risk intelligence across the five products | V0.1 IMPLEMENTED · TESTED · rest ROADMAP |
 
 Also on the roadmap: proof-of-possession and external identity, strong approver authentication, and an independent security review.
 
