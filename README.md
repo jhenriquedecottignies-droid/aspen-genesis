@@ -122,10 +122,10 @@ PostgreSQL; schema in `db/migrations/*.sql`, applied by `pnpm migrate` (idempote
 ## 11. Tests
 
 ```bash
-pnpm test        # 103 tests (95 run without an OpenAI key); uses TEST_DATABASE_URL (default: the Docker database above)
+pnpm test        # 149 non-UI tests (141 run without an OpenAI key) plus browser UI tests under tests/ui, which need Chrome and a running server; uses TEST_DATABASE_URL (default: the Docker database above)
 ```
 
-Without an `OPENAI_API_KEY`, 95 tests run and the 8 real-LLM tests are skipped. Traceability: [`docs/TEST_MATRIX.md`](docs/TEST_MATRIX.md). The suite overwrites `DATABASE_URL` with the test URL, so it never touches another database.
+Without an `OPENAI_API_KEY`, 141 non-UI tests run and the 8 real-LLM tests are skipped. One concurrency test in `tests/immune.test.ts` (containment racing concurrent operations) failed once in a full run and passed 3 of 3 times in isolation; the intermittent cause is not established. Traceability: [`docs/TEST_MATRIX.md`](docs/TEST_MATRIX.md). The suite overwrites `DATABASE_URL` with the test URL, so it never touches another database.
 
 ## 12. Security and limitations
 
